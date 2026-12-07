@@ -20,6 +20,8 @@ export interface GmCodeEntry {
   lizhongCode: string;
   destinationKey: string;
   realDestination: string;
+  /** Bloque del archivo: "Mexico" (arriba) o "Estados unidos" (abajo). Ausente en archivos sin bloques. */
+  country?: 'MX' | 'US';
   palletsPerTrailer?: number;
   piecesPerTrailer?: number;
   // ── Campos para el Resumen del día ──
@@ -325,7 +327,15 @@ export function parseGmCodeListFile(fileName: string, buffer: ArrayBuffer): GmCo
     throw new Error(`${fileName}: el archivo no contiene filas de datos`);
   }
 
-  const cols = detectGmCodeListColumns(aoa[0] as unknown[]);
+  // Los encabezados pueden no estar en la fila 1 (p. ej. fila 1 = "Mexico")
+  let headerIdx = 0;
+  for (let i = 0; i < Math.min(aoa.length, 15); i++) {
+    if ((aoa[i] as unknown[]).some((h) => normalizeHeaderCell(h).includes('EAS MATERIAL'))) {
+      headerIdx = i;
+      break;
+    }
+  }
+  const cols = detectGmCodeListColumns(aoa[headerIdx] as unknown[]);
   const cell = (row: Array<string | number | undefined>, field: GmCodeListField) =>
     cols[field] >= 0 ? row[cols[field]] : undefined;
   const rawCell = (r: number, field: GmCodeListField) =>
@@ -338,9 +348,21 @@ export function parseGmCodeListFile(fileName: string, buffer: ArrayBuffer): GmCo
   const entries: GmCodeEntry[] = [];
   let currentDestinationKey = '';
   let currentRealDestination = '';
+  // Filas por encima de los encabezados pueden marcar el bloque inicial ("Mexico")
+  let currentCountry: 'MX' | 'US' | undefined;
+  const sectionOf = (v: unknown): 'MX' | 'US' | undefined => {
+    const t = normalizeHeaderCell(v);
+    if (t === 'MEXICO') return 'MX';
+    if (t === 'ESTADOS UNIDOS' || t === 'EEUU' || t === 'EUA' || t === 'USA') return 'US';
+    return undefined;
+  };
+  for (let r = 0; r < headerIdx; r++) {
+    for (const c of aoa[r] as unknown[]) currentCountry = sectionOf(c) ?? currentCountry;
+  }
 
-  for (let r = 1; r < aoa.length; r++) {
+  for (let r = headerIdx + 1; r < aoa.length; r++) {
     const row = aoa[r] as Array<string | number | undefined>;
+    currentCountry = sectionOf(row[0]) ?? currentCountry;
     const rawDestKey = String(cell(row, 'destinationKey') ?? '').trim();
     const rawRealDest = String(cell(row, 'realDestination') ?? '').trim();
 
@@ -368,6 +390,7 @@ export function parseGmCodeListFile(fileName: string, buffer: ArrayBuffer): GmCo
       lizhongCode,
       destinationKey: currentDestinationKey,
       realDestination: currentRealDestination,
+      country: currentCountry,
       palletsPerTrailer: pallets,
       piecesPerTrailer: pieces,
       piecesPerPallet: pallets && pieces ? pieces / pallets : undefined,
@@ -380,13 +403,25 @@ export function parseGmCodeListFile(fileName: string, buffer: ArrayBuffer): GmCo
   return entries;
 }
 
+/** Entradas de la parte que aplican al destino: si el archivo trae bloques por país, solo las de ese país. */
+function entriesForDestination(
+  entries: GmCodeEntry[],
+  partCode: string,
+  destinationNameOrKey?: string,
+): GmCodeEntry[] {
+  const normPart = partCode.trim().toUpperCase();
+  const matches = entries.filter((e) => e.partCode.trim().toUpperCase() === normPart);
+  if (!destinationNameOrKey || !matches.some((e) => e.country)) return matches;
+  const country = resolveGmDestination(destinationNameOrKey).country;
+  return matches.filter((e) => e.country === country);
+}
+
 export function findGmCodeEntry(
   entries: GmCodeEntry[],
   partCode: string,
   destinationNameOrKey?: string,
 ): GmCodeEntry | undefined {
-  const normPart = partCode.trim().toUpperCase();
-  const matches = entries.filter((e) => e.partCode.trim().toUpperCase() === normPart);
+  const matches = entriesForDestination(entries, partCode, destinationNameOrKey);
   if (matches.length === 0) return undefined;
   if (matches.length === 1 || !destinationNameOrKey) return matches[0];
 
@@ -400,6 +435,24 @@ export function findGmCodeEntry(
   });
 
   return byDest ?? matches[0];
+}
+
+/**
+ * Precio unitario para parte+destino. México usa el bloque de arriba y Estados Unidos el de abajo;
+ * nunca toma prestado el precio del otro país (si falta, queda sin precio).
+ */
+export function unitPriceFor(
+  entries: GmCodeEntry[],
+  partCode: string,
+  destinationNameOrKey?: string,
+): number | undefined {
+  const entry = findGmCodeEntry(entries, partCode, destinationNameOrKey);
+  if (entry?.unitPrice !== undefined) return entry.unitPrice;
+  const normPart = partCode.trim().toUpperCase();
+  const sectioned = entries.some((e) => e.country);
+  if (sectioned) return undefined;
+  return entries.find((e) => e.partCode.trim().toUpperCase() === normPart && e.unitPrice !== undefined)
+    ?.unitPrice;
 }
 
 export function loadGmCodeList(): GmCodeEntry[] {

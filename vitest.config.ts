@@ -10,6 +10,7 @@ const PRIVATE_FIXTURE_TESTS = [
   'tests/infrastructure/BolSilao.test.ts',
   'tests/infrastructure/CiSilao.test.ts',
   'tests/infrastructure/CsvTemplateFiller.test.ts',
+  'tests/infrastructure/GmCodeListSections.test.ts',
   'tests/infrastructure/FactoryZeroTemplates.test.ts',
   'tests/infrastructure/MultiPartTotals.test.ts',
   'tests/infrastructure/PackingListGenerator.test.ts',

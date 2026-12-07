@@ -19,7 +19,7 @@
 
 import ExcelJS from 'exceljs';
 import type { GmDailyPlanRow } from './GmDailyPlanExporter';
-import { findGmCodeEntry, resolveGmDestination, type GmCodeEntry } from './GmCodeListAdapter';
+import { findGmCodeEntry, resolveGmDestination, unitPriceFor, type GmCodeEntry } from './GmCodeListAdapter';
 import { rulePiecesPerPallet } from './GmShippingRules';
 
 export interface SummaryLine {
@@ -177,13 +177,13 @@ export function buildGmDailySummary(input: DailySummaryInput): DailySummary {
 
     const entry = findGmCodeEntry(gmCodes, r.partCode, r.gmDestination);
     const normPart = r.partCode.trim().toUpperCase();
-    const samePart = gmCodes.filter((e) => e !== entry && e.partCode.trim().toUpperCase() === normPart);
+    const samePart = gmCodes.filter((e) => e !== entry && (!entry?.country || e.country === entry.country) && e.partCode.trim().toUpperCase() === normPart);
     // Prioridad: reglas del destino → lista de códigos → catálogo → otras entradas de la parte
     const ppp =
       rulePiecesPerPallet(r.partCode, r.gmDestination) ??
       piecesPerPalletFor(r.partCode, entry, catalogPiecesPerPallet) ??
       piecesPerPalletFor(r.partCode, samePart.find((e) => e.piecesPerPallet), undefined);
-    const unitPrice = pickWithFallback(entry, samePart, (e) => e.unitPrice) ?? null;
+    const unitPrice = unitPriceFor(gmCodes, r.partCode, r.gmDestination) ?? null;
     const netPerPallet = pickWithFallback(entry, samePart, (e) => e.netKgPerPallet) ?? null;
     const grossPerPallet = pickWithFallback(entry, samePart, (e) => e.grossKgPerPallet) ?? null;
     const pallets = ppp ? Math.ceil(r.pieces / ppp) : null;
