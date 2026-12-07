@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+_to_delete
+*.log
+.DS_Store
+# Datos y plantillas reales de embarque: no se publican
+templates/
+tests/fixtures/
