@@ -10,6 +10,9 @@
  * (lowercase, spaces → underscores).
  */
 
+import { safeGetItem, safeRemoveItem, setItemOrThrow } from './WorkStatePersistence';
+
+
 export type DocTemplateType = 'etiquetas' | 'pl' | 'ci' | 'bol';
 
 export const DOC_TEMPLATE_TYPES: DocTemplateType[] = ['etiquetas', 'pl', 'ci', 'bol'];
@@ -53,8 +56,8 @@ export function saveDocTemplate(
   for (let i = 0; i < bytes.byteLength; i++) {
     binary += String.fromCharCode(bytes[i] ?? 0);
   }
-  window.localStorage.setItem(tmplKey(slug, type), window.btoa(binary));
-  window.localStorage.setItem(nameKey(slug, type), originalFileName);
+  setItemOrThrow(tmplKey(slug, type), window.btoa(binary));
+  setItemOrThrow(nameKey(slug, type), originalFileName);
 }
 
 /** Load a template as an ArrayBuffer, or null if none saved. */
@@ -62,7 +65,7 @@ export function loadDocTemplate(
   destinationName: string,
   type: DocTemplateType,
 ): ArrayBuffer | null {
-  const b64 = window.localStorage.getItem(tmplKey(destSlug(destinationName), type));
+  const b64 = safeGetItem(tmplKey(destSlug(destinationName), type));
   if (!b64) return null;
   try {
     const binary = window.atob(b64);
@@ -81,19 +84,19 @@ export function getDocTemplateName(
   destinationName: string,
   type: DocTemplateType,
 ): string | null {
-  return window.localStorage.getItem(nameKey(destSlug(destinationName), type));
+  return safeGetItem(nameKey(destSlug(destinationName), type));
 }
 
 /** Returns true if a template exists for this destination+type. */
 export function hasDocTemplate(destinationName: string, type: DocTemplateType): boolean {
-  return window.localStorage.getItem(tmplKey(destSlug(destinationName), type)) !== null;
+  return safeGetItem(tmplKey(destSlug(destinationName), type)) !== null;
 }
 
 /** Remove template + name for this destination+type. */
 export function clearDocTemplate(destinationName: string, type: DocTemplateType): void {
   const slug = destSlug(destinationName);
-  window.localStorage.removeItem(tmplKey(slug, type));
-  window.localStorage.removeItem(nameKey(slug, type));
+  safeRemoveItem(tmplKey(slug, type));
+  safeRemoveItem(nameKey(slug, type));
 }
 
 /** Remove ALL templates for a destination (all 4 types). */

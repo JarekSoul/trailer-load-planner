@@ -7,7 +7,7 @@
  * Una parte repite renglones por semana de forecast; los datos del ASN son iguales en todos.
  */
 
-import { safeGetItem, safeSetItem } from '../storage/WorkStatePersistence';
+import { safeGetItem, setItemOrThrow } from '../storage/WorkStatePersistence';
 
 export interface Delfor830Entry {
   plant: string;
@@ -122,7 +122,7 @@ export function mergeDelfor830(current: Delfor830Entry[], incoming: Delfor830Ent
 }
 
 export function saveDelfor830(entries: Delfor830Entry[]): void {
-  safeSetItem(STORAGE_KEY, JSON.stringify(entries));
+  setItemOrThrow(STORAGE_KEY, JSON.stringify(entries));
 }
 
 export function find830(entries: Delfor830Entry[], plants: string[], partCode: string): Delfor830Entry | undefined {

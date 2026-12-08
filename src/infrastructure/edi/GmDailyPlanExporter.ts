@@ -27,7 +27,7 @@ import {
   type GmCodeEntry,
   type GmInvoicePrefix,
 } from './GmCodeListAdapter';
-import { safeGetItem, safeRemoveItem, safeSetItem } from '../storage/WorkStatePersistence';
+import { safeGetItem, safeRemoveItem, setItemOrThrow } from '../storage/WorkStatePersistence';
 
 export interface GmInvoiceCounters {
   GMS: number;
@@ -84,7 +84,7 @@ function base64ToArrayBuffer(base64: string): ArrayBuffer {
 }
 
 export function saveGmPlanTemplate(buffer: ArrayBuffer): void {
-  safeSetItem(GM_TEMPLATE_STORAGE_KEY, arrayBufferToBase64(buffer));
+  setItemOrThrow(GM_TEMPLATE_STORAGE_KEY, arrayBufferToBase64(buffer));
 }
 
 export function loadGmPlanTemplate(): ArrayBuffer | null {

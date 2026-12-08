@@ -6,6 +6,9 @@
  * Key: tlp_doc_checks_v1 → { [fecha]: { [destino]: { [envío]: { eas?, asn?, prisma? } } } }
  */
 
+import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
+
+
 export type CheckKey = 'eas' | 'asn' | 'prisma';
 export type InvoiceChecks = Partial<Record<CheckKey, boolean>>;
 type All = Record<string, Record<string, Record<string, InvoiceChecks>>>;
@@ -14,7 +17,7 @@ const STORAGE_KEY = 'tlp_doc_checks_v1';
 
 function loadAll(): All {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = safeGetItem(STORAGE_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : {};
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as All) : {};
   } catch {
@@ -37,7 +40,7 @@ export function setDocCheck(
     const all = loadAll();
     const inv = (((all[planDate] ??= {})[destination] ??= {})[invoiceNo] ??= {});
     inv[key] = value;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    setItemOrThrow(STORAGE_KEY, JSON.stringify(all));
   } catch {
     /* sin almacenamiento: el cuadrito queda solo en pantalla */
   }

@@ -1,12 +1,13 @@
 import { DEFAULT_TRAILER_TYPES, type TrailerType } from '@domain/entities';
 import type { TrailerTypeRepository } from '@application/ports';
+import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
 
 const STORAGE_KEY = 'tlp_trailer_types_v1';
 
 export class LocalStorageTrailerTypeRepository implements TrailerTypeRepository {
   async getAll(): Promise<TrailerType[]> {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw = safeGetItem(STORAGE_KEY);
       if (!raw) {
         await this.saveAll(DEFAULT_TRAILER_TYPES);
         return DEFAULT_TRAILER_TYPES;
@@ -31,6 +32,6 @@ export class LocalStorageTrailerTypeRepository implements TrailerTypeRepository 
   }
 
   async saveAll(trailerTypes: TrailerType[]): Promise<void> {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(trailerTypes));
+    setItemOrThrow(STORAGE_KEY, JSON.stringify(trailerTypes));
   }
 }

@@ -6,7 +6,7 @@
  */
 
 import { resolveGmDestination } from './GmCodeListAdapter';
-import { safeGetItem, safeSetItem } from '../storage/WorkStatePersistence';
+import { safeGetItem, setItemOrThrow } from '../storage/WorkStatePersistence';
 
 export interface AsnDestConfig {
   /** gmCode del destino (GM, GM SILAO, GM BURTON MI…) */
@@ -79,7 +79,7 @@ export function loadAsnDestinations(): AsnDestConfig[] {
 }
 
 export function saveAsnDestinations(list: AsnDestConfig[]): void {
-  safeSetItem(STORAGE_KEY, JSON.stringify(list));
+  setItemOrThrow(STORAGE_KEY, JSON.stringify(list));
 }
 
 export function findAsnDestination(list: AsnDestConfig[], destinationName: string): AsnDestConfig | undefined {

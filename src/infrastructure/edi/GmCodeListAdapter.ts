@@ -13,7 +13,7 @@
  */
 
 import * as XLSX from 'xlsx';
-import { safeGetItem, safeSetItem } from '../storage/WorkStatePersistence';
+import { safeGetItem, setItemOrThrow } from '../storage/WorkStatePersistence';
 
 export interface GmCodeEntry {
   easCode: string;
@@ -474,5 +474,5 @@ export function loadGmCodeList(): GmCodeEntry[] {
 }
 
 export function saveGmCodeList(entries: GmCodeEntry[]): void {
-  safeSetItem(GM_CODES_STORAGE_KEY, JSON.stringify(entries));
+  setItemOrThrow(GM_CODES_STORAGE_KEY, JSON.stringify(entries));
 }

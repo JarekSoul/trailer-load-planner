@@ -14,6 +14,7 @@ import {
   loadGmPlanTemplate,
   saveGmPlanTemplate,
 } from '@infrastructure/edi/GmDailyPlanExporter';
+import { saveDocTemplate } from '@infrastructure/storage/DocTemplateRepository';
 import { loadLabelShipTime, saveLabelShipTime } from '@infrastructure/storage/LabelShipTimeRepository';
 import { clearStorageErrors, getStorageErrors } from '@infrastructure/storage/WorkStatePersistence';
 
@@ -84,12 +85,25 @@ describe('lectura de datos guardados con el formato de siempre', () => {
   });
 });
 
-describe('cuota llena: no truena y deja aviso', () => {
-  it('guardar 830 con cuota llena no lanza error y registra el aviso', () => {
+describe('cuota llena: deja aviso visible y los guardados con aviso propio siguen lanzando', () => {
+  const quota = () =>
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
-    expect(() => saveDelfor830([entry])).not.toThrow();
+
+  it('guardar 830 lanza (como antes, el llamador avisa) y queda el aviso de cuota', () => {
+    quota();
+    expect(() => saveDelfor830([entry])).toThrow();
     expect(getStorageErrors().some((e) => e.key === 'tlp_delfor830_v1' && e.kind === 'quota')).toBe(true);
+  });
+  it('guardar plantilla de documento lanza para que la pantalla avise', () => {
+    quota();
+    expect(() => saveDocTemplate('GM RAMOS', 'pl', new Uint8Array([1]).buffer, 'x.xlsx')).toThrow();
+    expect(getStorageErrors().length).toBeGreaterThan(0);
+  });
+  it('la hora de etiquetas (guardado silencioso) no lanza y deja el aviso', () => {
+    quota();
+    expect(() => saveLabelShipTime('GM RAMOS', '1000')).not.toThrow();
+    expect(getStorageErrors().some((e) => e.key === 'tlp_label_ship_time_v1')).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import type { Destination } from '@domain/entities';
 import type { DestinationRepository } from '@application/ports';
+import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
 
 const STORAGE_KEY = 'tlp_destinations_v1';
 
@@ -12,7 +13,7 @@ export const DEFAULT_SAMPLE_DESTINATIONS: Destination[] = [
 export class LocalStorageDestinationRepository implements DestinationRepository {
   async getAll(): Promise<Destination[]> {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw = safeGetItem(STORAGE_KEY);
       if (!raw) {
         await this.saveAll(DEFAULT_SAMPLE_DESTINATIONS);
         return DEFAULT_SAMPLE_DESTINATIONS;
@@ -37,7 +38,7 @@ export class LocalStorageDestinationRepository implements DestinationRepository 
   }
 
   async saveAll(destinations: Destination[]): Promise<void> {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(destinations));
+    setItemOrThrow(STORAGE_KEY, JSON.stringify(destinations));
   }
 
   async delete(id: string): Promise<void> {

@@ -6,6 +6,9 @@
  * Key: tlp_doc_downloads_v1 → { [fecha]: { [destino]: { [tipo]: { [envío]: { at, count } } } } }
  */
 
+import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
+
+
 export type DocType = 'etiquetas' | 'pl' | 'ci' | 'bol';
 
 export interface DocDownloadEntry {
@@ -22,7 +25,7 @@ const STORAGE_KEY = 'tlp_doc_downloads_v1';
 
 function loadAll(): All {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = safeGetItem(STORAGE_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : {};
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as All) : {};
   } catch {
@@ -47,7 +50,7 @@ export function markDocDownloaded(
     const byInvoice = (dest[type] ??= {});
     const prev = byInvoice[invoiceNo];
     byInvoice[invoiceNo] = { at: now.toISOString(), count: (prev?.count ?? 0) + 1 };
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    setItemOrThrow(STORAGE_KEY, JSON.stringify(all));
   } catch {
     /* sin almacenamiento: la palomita queda solo en pantalla */
   }

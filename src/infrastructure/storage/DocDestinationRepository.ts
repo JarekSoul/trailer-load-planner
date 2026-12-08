@@ -6,6 +6,9 @@
  * The user can add, rename, or remove custom destinations.
  */
 
+import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
+
+
 const STORAGE_KEY = 'tlp_doc_destinations_v1';
 /** Destinos agregados al seed después de la primera versión: se añaden una sola vez. */
 const LATE_SEEDS_KEY = 'tlp_doc_destinations_late_seeds_v1';
@@ -42,7 +45,7 @@ const DEFAULT_DESTINATIONS: Omit<DocDestination, 'seeded'>[] = [
  */
 export function readDocDestinationNames(): string[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = safeGetItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DocDestination[];
       if (Array.isArray(parsed)) return parsed.map((d) => (typeof d?.name === 'string' ? d.name : '')).filter(Boolean);
@@ -55,7 +58,7 @@ export function readDocDestinationNames(): string[] {
 
 export function loadDocDestinations(): DocDestination[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = safeGetItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as DocDestination[];
       if (Array.isArray(parsed) && parsed.length > 0) return addLateSeeds(parsed);
@@ -65,8 +68,8 @@ export function loadDocDestinations(): DocDestination[] {
   }
   // First load: seed the defaults
   const seeded: DocDestination[] = DEFAULT_DESTINATIONS.map((d) => ({ ...d, seeded: true }));
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-  window.localStorage.setItem(LATE_SEEDS_KEY, JSON.stringify(LATE_SEED_IDS));
+  setItemOrThrow(STORAGE_KEY, JSON.stringify(seeded));
+  setItemOrThrow(LATE_SEEDS_KEY, JSON.stringify(LATE_SEED_IDS));
   return seeded;
 }
 
@@ -75,7 +78,7 @@ export function loadDocDestinations(): DocDestination[] {
 function addLateSeeds(list: DocDestination[]): DocDestination[] {
   let done: string[] = [];
   try {
-    done = JSON.parse(window.localStorage.getItem(LATE_SEEDS_KEY) ?? '[]') as string[];
+    done = JSON.parse(safeGetItem(LATE_SEEDS_KEY) ?? '[]') as string[];
   } catch {
     done = [];
   }
@@ -89,13 +92,13 @@ function addLateSeeds(list: DocDestination[]): DocDestination[] {
     );
     if (def && !exists) next.push({ ...def, seeded: true });
   }
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  window.localStorage.setItem(LATE_SEEDS_KEY, JSON.stringify([...done, ...pending]));
+  setItemOrThrow(STORAGE_KEY, JSON.stringify(next));
+  setItemOrThrow(LATE_SEEDS_KEY, JSON.stringify([...done, ...pending]));
   return next;
 }
 
 export function saveDocDestinations(destinations: DocDestination[]): void {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(destinations));
+  setItemOrThrow(STORAGE_KEY, JSON.stringify(destinations));
 }
 
 /** Add a new user-defined destination. Returns the full updated list. */

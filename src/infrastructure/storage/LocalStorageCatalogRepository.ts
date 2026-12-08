@@ -1,5 +1,6 @@
 import type { PartNumber } from '@domain/entities';
 import type { CatalogRepository } from '@application/ports';
+import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
 
 const STORAGE_KEY = 'tlp_catalog_parts_v1';
 
@@ -49,7 +50,7 @@ export const DEFAULT_SAMPLE_PARTS: PartNumber[] = [
 export class LocalStorageCatalogRepository implements CatalogRepository {
   async getAll(): Promise<PartNumber[]> {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw = safeGetItem(STORAGE_KEY);
       if (!raw) {
         await this.saveAll(DEFAULT_SAMPLE_PARTS);
         return DEFAULT_SAMPLE_PARTS;
@@ -74,7 +75,7 @@ export class LocalStorageCatalogRepository implements CatalogRepository {
   }
 
   async saveAll(parts: PartNumber[]): Promise<void> {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parts));
+    setItemOrThrow(STORAGE_KEY, JSON.stringify(parts));
   }
 
   async delete(code: string): Promise<void> {

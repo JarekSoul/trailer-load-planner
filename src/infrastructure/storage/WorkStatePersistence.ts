@@ -105,6 +105,17 @@ export function safeSetItem(key: string, value: string): boolean {
   }
 }
 
+/**
+ * Guarda y, si no se pudo, además de dejar el aviso visible lanza el error (para los guardados
+ * cuyo llamador ya lo atrapa y avisa al usuario: plantillas, lista de códigos, etc.).
+ */
+export function setItemOrThrow(key: string, value: string): void {
+  if (!safeSetItem(key, value)) {
+    const last = storageErrors.find((e) => e.key === key);
+    throw new Error(last?.message ?? 'No se pudo guardar (almacenamiento lleno o no disponible)');
+  }
+}
+
 export function safeGetItem(key: string): string | null {
   try {
     return storage()?.getItem(key) ?? null;

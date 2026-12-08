@@ -15,6 +15,7 @@
  */
 
 import type { GmDailyPlanRow, GmInvoiceCounters } from '../edi/GmDailyPlanExporter';
+import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
 
 export const GM_PREFIXES = ['GMS', 'GMP', 'GMM', 'GMU'] as const;
 
@@ -44,14 +45,6 @@ const MAX_PLANS = 14;
 
 const ZERO: GmInvoiceCounters = { GMS: 0, GMP: 0, GMM: 0, GMU: 0 };
 
-function storage(): Storage | null {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-}
-
 function sanitizeCounters(raw: unknown, fallback: GmInvoiceCounters): GmInvoiceCounters {
   const obj = (raw ?? {}) as Partial<Record<string, unknown>>;
   const out = { ...fallback };
@@ -63,7 +56,7 @@ function sanitizeCounters(raw: unknown, fallback: GmInvoiceCounters): GmInvoiceC
 }
 
 export function loadGmPlanHistory(): Record<string, SavedGmPlan> {
-  const raw = storage()?.getItem(STORAGE_KEY);
+  const raw = safeGetItem(STORAGE_KEY);
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as Record<string, Partial<SavedGmPlan>>;
@@ -91,7 +84,7 @@ function persist(history: Record<string, SavedGmPlan>): void {
   const dates = Object.keys(history).sort();
   const trimmed: Record<string, SavedGmPlan> = {};
   for (const d of dates.slice(-MAX_PLANS)) trimmed[d] = history[d]!;
-  storage()?.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+  setItemOrThrow(STORAGE_KEY, JSON.stringify(trimmed));
 }
 
 export function getSavedGmPlan(date: string): SavedGmPlan | null {

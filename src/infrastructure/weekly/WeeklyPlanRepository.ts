@@ -5,21 +5,13 @@
  * se trata como "no hay plan guardado".
  */
 
-import { safeSetItem, WEEKLY_PLAN_PREFIX } from '../storage/WorkStatePersistence';
+import { safeGetItem, safeSetItem, WEEKLY_PLAN_PREFIX } from '../storage/WorkStatePersistence';
 import type { WeeklyPlan } from './WeeklyPlanModel';
 
 const keyFor = (weekKey: string): string => `${WEEKLY_PLAN_PREFIX}${weekKey}`;
 
-function storage(): Storage | null {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-}
-
 export function loadWeeklyPlan(weekKey: string): WeeklyPlan | null {
-  const raw = storage()?.getItem(keyFor(weekKey));
+  const raw = safeGetItem(keyFor(weekKey));
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<WeeklyPlan> | null;
