@@ -22,6 +22,7 @@ import type { EdiOrder } from './EdiCsvAdapter';
 import { ruleTruckCapacity } from './GmShippingRules';
 import {
   findGmCodeEntry,
+  gmDestinationOrder,
   resolveGmDestination,
   type GmCodeEntry,
   type GmInvoicePrefix,
@@ -149,11 +150,16 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
     if (a.dest.truckGroupKey !== b.dest.truckGroupKey) {
       return a.dest.truckGroupKey.localeCompare(b.dest.truckGroupKey);
     }
+    // Destinos que comparten camión (Springhill + Factory Zero): primero uno y luego el otro
+    if (a.dest.gmCode !== b.dest.gmCode) {
+      return gmDestinationOrder(a.dest.gmCode) - gmDestinationOrder(b.dest.gmCode);
+    }
     return a.order.partCode.localeCompare(b.order.partCode);
   });
 
   const workingCounters: GmInvoiceCounters = { ...counters };
-  // Track shared truck groups (e.g. SPRINGHILL + FACTORY ZERO) so partial/mixed loads share one invoice
+  // Camiones compartidos (SPRINGHILL + FACTORY ZERO): comparten camión y trailer, pero cada destino
+  // es un envío distinto con su propio consecutivo.
   const sharedGroupInvoice = new Map<string, string>();
   const sharedGroupHasTrailer = new Set<string>();
   const rows: GmDailyPlanRow[] = [];
@@ -187,8 +193,8 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
         workingCounters[dest.invoicePrefix] += 1;
         trailerQty = 1;
       } else {
-        // Partial / mixed load: share truck & invoice with same truckGroupKey (e.g. Springhill + Factory Zero)
-        const existingInv = sharedGroupInvoice.get(dest.truckGroupKey);
+        // Carga parcial / mixta: un consecutivo por destino; el camión (trailer) se comparte por truckGroupKey
+        const existingInv = sharedGroupInvoice.get(dest.gmCode);
         if (existingInv) {
           invoiceNo = existingInv;
         } else {
@@ -197,7 +203,7 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
             deliveryDate,
             workingCounters[dest.invoicePrefix],
           );
-          sharedGroupInvoice.set(dest.truckGroupKey, invoiceNo);
+          sharedGroupInvoice.set(dest.gmCode, invoiceNo);
           workingCounters[dest.invoicePrefix] += 1;
         }
 
@@ -321,6 +327,49 @@ export async function exportGmDailyPlanWorkbookBlob(input: GmDailyPlanInput): Pr
 }
 
 /**
+ * Celdas combinadas del plan: Delivery y Trailer (H, I) por camión; Destination y LZMX INV NO. (J, K) por envío.
+ * Un camión empieza en una fila con trailerQty y sigue con las filas sin trailerQty; un envío es una racha
+ * seguida del mismo número de envío.
+ */
+export function planMergeRanges(rows: GmDailyPlanRow[]): { cols: [number, number]; from: number; to: number }[] {
+  const out: { cols: [number, number]; from: number; to: number }[] = [];
+  const add = (cols: [number, number], from: number, to: number) => {
+    if (to > from) out.push({ cols, from, to });
+  };
+  let truckStart = 0;
+  rows.forEach((r, i) => {
+    if (i > 0 && r.trailerQty !== '') {
+      add([8, 9], 3 + truckStart, 3 + i - 1);
+      truckStart = i;
+    }
+  });
+  if (rows.length) add([8, 9], 3 + truckStart, 3 + rows.length - 1);
+  let invStart = 0;
+  rows.forEach((r, i) => {
+    if (i > 0 && r.invoiceNo !== rows[i - 1]!.invoiceNo) {
+      add([10, 11], 3 + invStart, 3 + i - 1);
+      invStart = i;
+    }
+  });
+  if (rows.length) add([10, 11], 3 + invStart, 3 + rows.length - 1);
+  return out;
+}
+
+function mergePlanRuns(ws: ExcelJS.Worksheet, rows: GmDailyPlanRow[]): void {
+  for (const m of planMergeRanges(rows)) {
+    for (let c = m.cols[0]; c <= m.cols[1]; c++) {
+      for (let r = m.from; r <= m.to; r++) {
+        const cell = ws.getRow(r).getCell(c);
+        cell.border = THIN_BORDER;
+        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        if (r > m.from) cell.value = null;
+      }
+      ws.mergeCells(m.from, c, m.to, c);
+    }
+  }
+}
+
+/**
  * Escribe filas ya calculadas en el template (o en el libro de respaldo).
  * Se usa también para volver a descargar un plan guardado exactamente como estaba.
  */
@@ -341,6 +390,14 @@ export async function writeGmDailyPlanRowsToBlob(
   const ws = wb.worksheets[0];
   if (!ws) {
     throw new Error('El template cargado no contiene hojas válidas.');
+  }
+
+  // Quita combinaciones previas del template en H..K (se vuelven a hacer según los envíos)
+  for (let r = 3; r <= Math.max(ws.rowCount, 2 + rows.length); r++) {
+    for (let c = 8; c <= 11; c++) {
+      const cell = ws.getRow(r).getCell(c);
+      if (cell.isMerged) ws.unMergeCells(cell.address);
+    }
   }
 
   // Clear existing sample values in columns A..K (1..11) from row 3 onwards while preserving styles
@@ -387,6 +444,8 @@ export async function writeGmDailyPlanRowsToBlob(
     row.getCell(10).value = r.gmDestination;
     row.getCell(11).value = r.invoiceNo;
   });
+
+  mergePlanRuns(ws, rows);
 
   const out = await wb.xlsx.writeBuffer();
   return new Blob([out], {

@@ -191,13 +191,13 @@ describe('GM Code List & Daily Plan Exporter', () => {
       gmDestination: 'GM SILAO',
       invoiceNo: 'GMS261112',
     });
-    // Springhill + Factory Zero share the same truck group & GMU261135 with GM LLC / PT000117
+    // Springhill + Factory Zero comparten camión (un solo trailer) pero cada uno es un envío con su consecutivo
     expect(rows[1]?.customer).toBe('GM LLC');
     expect(rows[1]?.easCustomerCode).toBe('PT000117');
     expect(rows[1]?.trailerQty).toBe(1);
-    expect(rows[1]?.invoiceNo).toBe('GMU261135');
+    expect(rows[1]).toMatchObject({ gmDestination: 'GM SPRINGHILL', invoiceNo: 'GMU261135' });
     expect(rows[2]?.trailerQty).toBe('');
-    expect(rows[2]?.invoiceNo).toBe('GMU261135');
+    expect(rows[2]).toMatchObject({ gmDestination: 'GM FACTORY ZERO', invoiceNo: 'GMU261136' });
 
     const { blob } = await exportGmDailyPlanWorkbookBlob({
       orders,

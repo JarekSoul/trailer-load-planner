@@ -301,6 +301,12 @@ export function isKnownGmDestination(destinationNameOrKey: string): boolean {
 }
 
 /** Destinos GM (gmCode) conocidos de una ruta, en el orden de las reglas (Springhill, Factory Zero…). */
+/** Posición del destino en la tabla de reglas (para ordenar destinos que comparten camión). */
+export function gmDestinationOrder(gmCode: string): number {
+  const i = DESTINATION_RULES.findIndex((r) => r.mapping.gmCode === gmCode);
+  return i < 0 ? DESTINATION_RULES.length : i;
+}
+
 export function gmDestinationsForRoute(truckGroupKey: string): string[] {
   return DESTINATION_RULES.filter((r) => r.mapping.truckGroupKey === truckGroupKey).map((r) => r.mapping.gmCode);
 }
