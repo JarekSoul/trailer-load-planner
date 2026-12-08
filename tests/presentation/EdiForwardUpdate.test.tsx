@@ -50,8 +50,12 @@ vi.mock('@infrastructure/edi/EdiCsvAdapter', async (importOriginal) => {
   return { ...actual, parseEdiFiles: (...args: Parameters<typeof actual.parseEdiFiles>) => parsed.result ?? actual.parseEdiFiles(...args) };
 });
 
+/** Instancias de infraestructura cargadas en el test: sus escritores con retraso se vacían al terminar. */
+const loadedInfra: (typeof Infra)[] = [];
+
 async function loadApp() {
   const infra: typeof Infra = await import('@infrastructure/index');
+  loadedInfra.push(infra);
   const { usePlanStore } = await import('@presentation/stores/usePlanStore');
   const { useWeeklyPlanStore } = await import('@presentation/stores/useWeeklyPlanStore');
   return { infra, usePlanStore, useWeeklyPlanStore };
@@ -87,6 +91,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Escritores con retraso pendientes de este test: se vacían ahora para que no escriban sobre el
+  // localStorage del test siguiente (causaba un fallo intermitente bajo carga).
+  while (loadedInfra.length) loadedInfra.pop()!.flushAllWriters();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
