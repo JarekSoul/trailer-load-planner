@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   Archive,
   BookOpen,
+  Check,
   ChevronDown,
   ChevronRight,
   FileDown,
@@ -29,6 +30,12 @@ import {
   removeDocDestination,
   type DocDestination,
 } from '@infrastructure/storage/DocDestinationRepository';
+import {
+  docProgress,
+  getDocDownloads,
+  markDocDownloaded,
+  type DestDocDownloads,
+} from '@infrastructure/storage/DocDownloadsRepository';
 import {
   clearAllDocTemplatesForDest,
   clearDocTemplate,
@@ -61,6 +68,13 @@ import {
 } from '@infrastructure/index';
 import type { GmDailyPlanRow } from '@infrastructure/edi/GmDailyPlanExporter';
 import { downloadBlob, downloadBytes } from '@presentation/hooks/useExcelImport';
+import { getDocChecks, setDocCheck, type CheckKey } from '@infrastructure/storage/DocChecksRepository';
+import { resolveGmDestination } from '@infrastructure/edi/GmCodeListAdapter';
+import { ASN_REQUIRED_DOCS, buildAsn, loadAsnLog, logAsn } from '@infrastructure/edi/AsnBuilder';
+import { loadAsnDestinations } from '@infrastructure/edi/AsnDestinations';
+import { loadDelfor830 } from '@infrastructure/edi/Delfor830';
+import { loadAsnTime, saveAsnTime } from '@infrastructure/storage/AsnTimesRepository';
+import { AsnDataPanel } from '@presentation/components/shared/AsnDataPanel';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -119,11 +133,19 @@ interface TemplateSlotProps {
   onNotify: (type: 'success' | 'error' | 'info', text: string) => void;
   /** Incremented by parent to force re-read from localStorage */
   refreshToken: number;
+  /** Envíos (No. de envío) de este destino en el plan seleccionado */
+  invoices: string[];
+  /** Documentos ya descargados de este destino en la fecha del plan */
+  downloads: DestDocDownloads;
+  /** Avisa al grupo que se bajó un documento (para actualizar las palomitas) */
+  onDownloaded: (type: DocTemplateType, invoiceNo: string) => void;
 }
 
 /** Documento ya llenado, listo para bajar */
 interface GeneratedFile {
   name: string;
+  /** No. de envío (trailer) al que pertenece */
+  invoiceNo: string;
   bytes: Uint8Array;
   downloaded: boolean;
   /** Datos que quedaron vacíos en este documento */
@@ -226,6 +248,7 @@ async function generateFilledDocs(args: {
     }
     files.push({
       name: docFileName(type, doc.invoiceNo, templateName),
+      invoiceNo: doc.invoiceNo,
       bytes,
       downloaded: false,
       missing: Array.from(fileMissing),
@@ -247,6 +270,9 @@ function TemplateSlot({
   catalogPiecesPerPallet,
   onNotify,
   refreshToken,
+  invoices,
+  downloads,
+  onDownloaded,
 }: TemplateSlotProps) {
   const hasPlan = planRows.length > 0;
   const [busy, setBusy] = useState(false);
@@ -260,9 +286,11 @@ function TemplateSlot({
       if (!file) return;
       downloadBytes(file.bytes, file.name);
       setGenerated((prev) => prev.map((f) => (f.name === name ? { ...f, downloaded: true } : f)));
+      onDownloaded(type, file.invoiceNo);
     },
-    [generated],
+    [generated, onDownloaded, type],
   );
+  const slotProgress = docProgress(downloads, [type], invoices);
   const meta = TYPE_META[type];
   const label = DOC_TEMPLATE_LABELS[type];
 
@@ -366,6 +394,7 @@ function TemplateSlot({
     if (files.length === 1 && files[0]) {
       downloadBytes(files[0].bytes, files[0].name);
       files[0].downloaded = true;
+      onDownloaded(type, files[0].invoiceNo);
     }
     setGenerated(files);
     const invoices = res.invoices.join(', ');
@@ -383,7 +412,7 @@ function TemplateSlot({
       );
     } else if (extra) onNotify('error', `${head}${extra}`);
     else onNotify('success', head);
-  }, [destinationName, type, label, planRows, planDate, catalogPiecesPerPallet, shipTime, trailerInfo, onNotify]);
+  }, [destinationName, type, label, planRows, planDate, catalogPiecesPerPallet, shipTime, trailerInfo, onNotify, onDownloaded]);
 
   const handleGenerate = useCallback(async () => {
     setBusy(true);
@@ -406,6 +435,19 @@ function TemplateSlot({
           {meta.icon}
           {label}
         </span>
+        {slotProgress.total > 0 && slotProgress.done === slotProgress.total && (
+          <span
+            className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"
+            title="Ya descargaste este documento (puedes bajarlo otra vez cuando quieras)"
+          >
+            ✓ Descargado
+          </span>
+        )}
+        {slotProgress.total > 1 && slotProgress.done > 0 && slotProgress.done < slotProgress.total && (
+          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+            {slotProgress.done}/{slotProgress.total} descargados
+          </span>
+        )}
       </div>
 
       {/* File status */}
@@ -541,14 +583,14 @@ function TemplateSlot({
               type="button"
               onClick={() => downloadGenerated(f.name)}
               className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1 text-left text-xs font-medium ${
-                f.downloaded
+                f.downloaded || downloads[type]?.[f.invoiceNo]
                   ? 'bg-emerald-50 text-emerald-700'
                   : 'bg-white text-slate-700 hover:bg-blue-50'
               }`}
             >
               <span className="truncate">{f.name}</span>
               <span className="flex flex-shrink-0 items-center gap-1 text-[10px]">
-                {f.downloaded ? '✓ Bajado' : 'Descargar'}
+                {f.downloaded || downloads[type]?.[f.invoiceNo] ? '✓ Bajado' : 'Descargar'}
                 <FileDown className="h-3.5 w-3.5" />
               </span>
             </button>
@@ -591,11 +633,88 @@ function DestGroup({
   const [open, setOpen] = useState(defaultOpen);
   const [refreshToken, setRefreshToken] = useState(0);
   const [zipping, setZipping] = useState(false);
+  const [dlTick, setDlTick] = useState(0);
+  const [checkTick, setCheckTick] = useState(0);
+  const [asnTimes, setAsnTimes] = useState<Record<string, string>>({});
+
+  // Envíos de este destino en el plan seleccionado: si hay, el destino está activo ese día
+  const invoices = useMemo(
+    () =>
+      buildPackingLists({
+        rows: planRows,
+        gmCodes: loadGmCodeList(),
+        catalogPiecesPerPallet,
+        destination: dest.name,
+      }).map((d) => d.invoiceNo),
+    [planRows, catalogPiecesPerPallet, dest.name],
+  );
+  const active = invoices.length > 0;
+  const downloads = useMemo(
+    () => getDocDownloads(planDate, dest.name),
+    // dlTick fuerza a releer lo guardado después de cada descarga
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [planDate, dest.name, dlTick],
+  );
+  const checks = useMemo(
+    () => getDocChecks(planDate, dest.name),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [planDate, dest.name, checkTick],
+  );
+  const isUS = resolveGmDestination(dest.name).country === 'US';
+  const checkCols: { key: CheckKey; label: string }[] = [
+    { key: 'eas', label: 'EAS' },
+    { key: 'asn', label: 'ASN' },
+    ...(isUS ? [{ key: 'prisma' as CheckKey, label: 'Prisma' }] : []),
+  ];
+  const handleDownloaded = useCallback(
+    (type: DocTemplateType, invoiceNo: string) => {
+      markDocDownloaded(planDate, dest.name, type, invoiceNo);
+      setDlTick((n) => n + 1);
+    },
+    [planDate, dest.name],
+  );
+
+  const handleAsn = useCallback(
+    (invoiceNo: string) => {
+      // Siempre con lo último: plan actual, datos del trailer (caja y sello) y 830 guardado
+      const doc = buildPackingLists({
+        rows: planRows,
+        gmCodes: loadGmCodeList(),
+        catalogPiecesPerPallet,
+        destination: dest.name,
+      }).find((d) => d.invoiceNo === invoiceNo);
+      if (!doc) {
+        onNotify('error', `No encontré el envío ${invoiceNo} en el plan.`);
+        return;
+      }
+      const res = buildAsn({
+        doc,
+        planDate,
+        // Hora REAL de salida capturada para este envío (no la estimada de los documentos)
+        shipTime: loadAsnTime(invoiceNo),
+        destinations: loadAsnDestinations(),
+        entries830: loadDelfor830(),
+        labelSpecs: loadGmLabelSpecs(),
+        trailerInfo: loadTrailerInfo(invoiceNo),
+        log: loadAsnLog(),
+      });
+      downloadBytes(new TextEncoder().encode(res.csv), `${invoiceNo}.csv`);
+      logAsn(doc, planDate);
+      setDocCheck(planDate, dest.name, invoiceNo, 'asn', true);
+      setCheckTick((n) => n + 1);
+      if (res.missing.length > 0) onNotify('info', `ASN ${invoiceNo} descargado, pero falta: ${res.missing.join(' · ')}`);
+      else onNotify('success', `ASN ${invoiceNo} descargado.`);
+    },
+    [planRows, catalogPiecesPerPallet, dest.name, planDate, onNotify],
+  );
 
   // Count how many templates are loaded for this destination
   const loadedCount = DOC_TEMPLATE_TYPES.filter((t) =>
     hasDocTemplate(dest.name, t),
   ).length;
+
+  const loadedTypes = DOC_TEMPLATE_TYPES.filter((t) => hasDocTemplate(dest.name, t));
+  const progress = docProgress(downloads, loadedTypes, invoices);
 
   const handleRemoveDest = () => {
     clearAllDocTemplatesForDest(dest.name);
@@ -635,8 +754,9 @@ function DestGroup({
 
       // Con plan: todos los documentos llenos, uno por trailer y por tipo
       const missingLines: string[] = [];
-      const invoices = new Set<string>();
+      const zipInvoices = new Set<string>();
       let count = 0;
+      const zipped: Array<[DocTemplateType, string]> = [];
       for (const type of available) {
         const res = await generateFilledDocs({
           destinationName: dest.name,
@@ -646,9 +766,10 @@ function DestGroup({
           catalogPiecesPerPallet,
         });
         if (!res) continue;
-        res.invoices.forEach((i) => invoices.add(i));
+        res.invoices.forEach((i) => zipInvoices.add(i));
         for (const f of res.files) {
           zip.file(f.name, f.bytes);
+          zipped.push([type, f.invoiceNo]);
           count++;
           if (f.missing.length) missingLines.push(`${f.name}: ${f.missing.join(' · ')}`);
         }
@@ -668,8 +789,10 @@ function DestGroup({
       }
       const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/zip' });
       downloadBlob(blob, `documentos_${safeName}_${planDate}.zip`);
-      appendAuditLog('DOCS_GENERATED', `ZIP [${dest.name}] plan ${planDate}`, Array.from(invoices).join(', '));
-      const head = `ZIP de ${dest.name} con ${count} documento(s) llenos (${Array.from(invoices).join(', ')}).`;
+      for (const [type, inv] of zipped) markDocDownloaded(planDate, dest.name, type, inv);
+      setDlTick((n) => n + 1);
+      appendAuditLog('DOCS_GENERATED', `ZIP [${dest.name}] plan ${planDate}`, Array.from(zipInvoices).join(', '));
+      const head = `ZIP de ${dest.name} con ${count} documento(s) llenos (${Array.from(zipInvoices).join(', ')}).`;
       if (missingLines.length) {
         onNotify(
           'error',
@@ -684,7 +807,17 @@ function DestGroup({
   }, [dest.name, planRows, planDate, catalogPiecesPerPallet, onNotify]);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div
+      data-testid={`dest-${dest.name}`}
+      data-active={active ? 'true' : 'false'}
+      className={`rounded-xl border bg-white shadow-sm transition ${
+        active
+          ? 'border-emerald-400 bg-emerald-50/40 ring-2 ring-emerald-200'
+          : planRows.length > 0
+            ? 'border-slate-200 opacity-60'
+            : 'border-slate-200'
+      }`}
+    >
       {/* Header row */}
       <div
         className="flex cursor-pointer items-center gap-3 px-4 py-3 select-none"
@@ -710,7 +843,28 @@ function DestGroup({
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-slate-900">{dest.name}</p>
+          <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+            <span className="truncate">{dest.name}</span>
+            {active && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white"
+                title={`Tiene envíos en el plan del ${planDate}: ${invoices.join(', ')}`}
+              >
+                ● Activo · {invoices.length} {invoices.length === 1 ? 'envío' : 'envíos'}
+              </span>
+            )}
+            {progress.total > 0 && progress.done === progress.total && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                <Check className="h-3 w-3" />
+                ✓ Documentos descargados
+              </span>
+            )}
+            {progress.total > 0 && progress.done > 0 && progress.done < progress.total && (
+              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                {progress.done} / {progress.total} documentos descargados
+              </span>
+            )}
+          </p>
           <p className="text-xs text-slate-400">
             {loadedCount} / {DOC_TEMPLATE_TYPES.length} templates cargados
           </p>
@@ -782,9 +936,77 @@ function DestGroup({
                 catalogPiecesPerPallet={catalogPiecesPerPallet}
                 onNotify={onNotify}
                 refreshToken={refreshToken}
+                invoices={invoices}
+                downloads={downloads}
+                onDownloaded={handleDownloaded}
               />
             ))}
           </div>
+          {invoices.length > 0 && (
+            <div className="mt-3 rounded-lg border border-slate-200 bg-white p-3" data-testid={`checks-${dest.name}`}>
+              <div className="mb-2 text-xs font-semibold text-slate-600">Seguimiento por envío</div>
+              <div className="space-y-1">
+                {invoices.map((inv) => (
+                  <div key={inv} className="flex flex-wrap items-center gap-4 text-xs" data-testid={`checks-row-${inv}`}>
+                    <span className="w-28 font-mono text-slate-700">{inv}</span>
+                    {checkCols.map((c) => (
+                      <label key={c.key} className="flex cursor-pointer items-center gap-1.5 text-slate-600">
+                        <input
+                          type="checkbox"
+                          aria-label={`${c.label} ${inv}`}
+                          checked={!!checks[inv]?.[c.key]}
+                          onChange={(e) => {
+                            setDocCheck(planDate, dest.name, inv, c.key, e.target.checked);
+                            setCheckTick((n) => n + 1);
+                          }}
+                          className="h-4 w-4 cursor-pointer rounded border-slate-300"
+                        />
+                        {c.label}
+                      </label>
+                    ))}
+                    {(() => {
+                      const docsReady = ASN_REQUIRED_DOCS.every((t) => !!downloads[t]?.[inv]);
+                      const time = asnTimes[inv] ?? loadAsnTime(inv);
+                      const ready = docsReady && !!time;
+                      return (
+                        <>
+                        <label className="ml-auto flex items-center gap-1.5 text-slate-600">
+                          Hora de salida
+                          <input
+                            type="time"
+                            aria-label={`Hora de salida ASN ${inv}`}
+                            value={time}
+                            onChange={(e) => {
+                              saveAsnTime(inv, e.target.value);
+                              setAsnTimes((t) => ({ ...t, [inv]: e.target.value }));
+                            }}
+                            className="rounded border border-slate-300 px-1.5 py-0.5"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          disabled={!ready}
+                          onClick={() => handleAsn(inv)}
+                          aria-label={`Descargar ASN ${inv}`}
+                          title={
+                            ready
+                              ? 'Descarga el ASN con lo último generado (caja, sello, plan y 830)'
+                              : docsReady
+                                ? 'Captura la hora real de salida'
+                                : 'Primero descarga Etiquetas, PL, CI y BOL de este envío'
+                          }
+                          className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 font-medium text-slate-700 enabled:hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <FileDown className="h-3.5 w-3.5" /> ASN
+                        </button>
+                        </>
+                      );
+                    })()}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -984,6 +1206,8 @@ export function DocumentacionPage({ onNotify }: Props) {
           plan GM antes de usar los botones "Generar".
         </div>
       )}
+
+      <AsnDataPanel onNotify={onNotify} />
 
       {/* Add destination inline form */}
       {showAddForm && (

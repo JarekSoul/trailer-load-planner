@@ -18,6 +18,8 @@ import {
   todayYYYYMMDD,
   type SummaryTotals,
 } from '@infrastructure/index';
+import { findAsnDestination, loadAsnDestinations } from '@infrastructure/edi/AsnDestinations';
+import { findCum, loadDelfor830, setCumManual } from '@infrastructure/edi/Delfor830';
 import { downloadBlob } from '../hooks/useExcelImport';
 import { useCatalogStore } from '../stores/useCatalogStore';
 
@@ -50,6 +52,42 @@ function Partial({ value, missing }: { value: string; missing: number }) {
     <span title={`Total parcial: ${missing} línea(s) sin dato`} className="text-amber-700">
       {value}*
     </span>
+  );
+}
+
+/** Acumulado enviado de la parte: lo toma del EDI y se puede corregir a mano. */
+function CumCell({ gmDestination, partCode, date }: { gmDestination: string; partCode: string; date: string }) {
+  const plants = useMemo(() => {
+    const cfg = findAsnDestination(loadAsnDestinations(), gmDestination);
+    return cfg ? [cfg.plantCode, ...cfg.altPlants].filter(Boolean) : [];
+  }, [gmDestination]);
+  const [cum, setCum] = useState(() => findCum(loadDelfor830(), plants, partCode));
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? (cum ? String(cum.qty) : '');
+  const commit = () => {
+    const n = Number(String(draft ?? '').replace(/,/g, '').trim());
+    if (draft !== null && draft.trim() !== '' && Number.isFinite(n) && n >= 0) {
+      setCumManual(plants, partCode, Math.round(n), date);
+      setCum(findCum(loadDelfor830(), plants, partCode));
+    }
+    setDraft(null);
+  };
+  if (plants.length === 0) return <span className="text-slate-400">—</span>;
+  return (
+    <input
+      inputMode="numeric"
+      aria-label={`Acumulado ${gmDestination} ${partCode}`}
+      title={cum?.date ? `Acumulado del EDI al ${cum.date} (editable)` : 'Sin acumulado del EDI: captúralo o importa el EDI del día'}
+      placeholder="—"
+      value={shown}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+        if (e.key === 'Escape') setDraft(null);
+      }}
+      className={`w-24 rounded border px-1.5 py-0.5 text-right tabular-nums ${cum ? 'border-slate-200' : 'border-amber-300 bg-amber-50'}`}
+    />
   );
 }
 
@@ -314,6 +352,7 @@ export function DailySummaryPage({ onNotify }: Props) {
                       <th className="px-3 py-2 text-right">Importe</th>
                       <th className="px-3 py-2 text-right">KG Neto</th>
                       <th className="px-3 py-2 text-right">KG Bruto</th>
+                      <th className="px-3 py-2 text-right" title="Acumulado enviado según el EDI (editable)">Acumulado</th>
                       <th className="px-3 py-2">Consecutivo</th>
                       <th className="px-3 py-2 text-right">Trailer</th>
                     </tr>
@@ -351,6 +390,9 @@ export function DailySummaryPage({ onNotify }: Props) {
                         >
                           {l.grossKg !== null ? fmtNum(l.grossKg) : '—'}
                         </td>
+                        <td className="px-3 py-1.5 text-right">
+                          <CumCell gmDestination={d.gmDestination} partCode={l.partCode} date={summary.date} />
+                        </td>
                         <td className="px-3 py-1.5 font-mono">{l.invoiceNo}</td>
                         <td className="px-3 py-1.5 text-right">{l.trailerQty || ''}</td>
                       </tr>
@@ -376,6 +418,7 @@ export function DailySummaryPage({ onNotify }: Props) {
                       <td className="px-3 py-2 text-right">
                         <Partial value={fmtNum(d.totals.grossKg)} missing={d.totals.missingGrossKg} />
                       </td>
+                      <td />
                       <td />
                       <td className="px-3 py-2 text-right">{d.totals.trailers || ''}</td>
                     </tr>

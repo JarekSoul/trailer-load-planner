@@ -300,8 +300,11 @@ export function shipmentStamp(date: Date, time?: string): string {
 
 /** Resolución de valores de etiquetas para un documento (compartida por XLSX y CSV). */
 export function makeTagValues(doc: PackingListDoc, generatedAt: Date, opts: TagFillOptions = {}) {
-  const specFor = (l: PackingListLine) =>
-    opts.labelSpecs?.length ? findGmLabelSpec(opts.labelSpecs, l.partCode, l.gmDestination ?? doc.destinations[0] ?? '') : undefined;
+  const specFor = (l: PackingListLine) => {
+    if (!opts.labelSpecs?.length) return undefined;
+    const dest = l.gmDestination ?? doc.destinations[0] ?? '';
+    return findGmLabelSpec(opts.labelSpecs, l.partCode, dest);
+  };
   const destOf = (l: PackingListLine) => l.gmDestination ?? doc.destinations[0] ?? '';
   /**
    * Package STD: mandan las reglas de embarque del destino (SLP 25, Ramos 24, Springhill 18…);

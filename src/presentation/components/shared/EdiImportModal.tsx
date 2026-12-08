@@ -1,3 +1,4 @@
+import { captureCumFromDeljit } from '@infrastructure/edi/Delfor830';
 import { useState } from 'react';
 import {
   AlertCircle,
@@ -100,6 +101,14 @@ export function EdiImportModal({ open, onClose, onApplied }: EdiImportModalProps
       const knownParts = new Set(parts.map((p) => p.code));
       const result = parseEdiFiles(inputs, todayCode, knownParts);
       setParseResult(result);
+      try {
+        // El EDI diario también trae el acumulado enviado: se guarda para el ASN
+        captureCumFromDeljit(
+          inputs.filter((i) => /\.csv$/i.test(i.fileName)).map((i) => new TextDecoder('utf-8').decode(i.buffer)),
+        );
+      } catch {
+        /* el acumulado es un extra: nunca debe romper la importación del EDI */
+      }
     } finally {
       setIsParsing(false);
     }
