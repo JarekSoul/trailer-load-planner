@@ -18,6 +18,7 @@ const PRIVATE_FIXTURE_TESTS = [
   'tests/infrastructure/SlpTemplates.test.ts',
   'tests/infrastructure/SpringhillTemplates.test.ts',
   'tests/infrastructure/TaggedTemplateFiller.test.ts',
+  'tests/presentation/DocumentacionActiveAndDownloaded.test.tsx',
   'tests/presentation/DocumentacionBol.test.tsx',
 ];
 
