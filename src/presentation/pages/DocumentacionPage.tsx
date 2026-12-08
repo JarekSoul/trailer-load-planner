@@ -36,6 +36,7 @@ import {
   markDocDownloaded,
   type DestDocDownloads,
 } from '@infrastructure/storage/DocDownloadsRepository';
+import { loadLabelShipTime, saveLabelShipTime } from '@infrastructure/storage/LabelShipTimeRepository';
 import {
   clearAllDocTemplatesForDest,
   clearDocTemplate,
@@ -163,28 +164,16 @@ function templateFileName(destinationName: string, type: DocTemplateType): strin
 }
 
 /** Hora estimada de llegada para las etiquetas (HHMM), guardada por destino */
-const SHIP_TIME_KEY = 'tlp_label_ship_time_v1';
 function defaultShipTime(destinationName: string): string {
   if (/potos|slp|san luis/i.test(destinationName)) return '1300';
   if (/silao/i.test(destinationName)) return '1100';
   return '1200';
 }
 function loadShipTime(destinationName: string): string {
-  try {
-    const all = JSON.parse(window.localStorage.getItem(SHIP_TIME_KEY) ?? '{}') as Record<string, string>;
-    return all[destinationName] ?? defaultShipTime(destinationName);
-  } catch {
-    return defaultShipTime(destinationName);
-  }
+  return loadLabelShipTime(destinationName) ?? defaultShipTime(destinationName);
 }
 function saveShipTime(destinationName: string, hhmm: string): void {
-  try {
-    const all = JSON.parse(window.localStorage.getItem(SHIP_TIME_KEY) ?? '{}') as Record<string, string>;
-    all[destinationName] = hhmm;
-    window.localStorage.setItem(SHIP_TIME_KEY, JSON.stringify(all));
-  } catch {
-    /* sin almacenamiento: se queda en memoria */
-  }
+  saveLabelShipTime(destinationName, hhmm);
 }
 const isCsvName = (n: string | null | undefined) => /\.csv$/i.test(n ?? '');
 

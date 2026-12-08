@@ -36,8 +36,12 @@ const board = (id: string): LoadPlan => ({
   unassigned: [],
 });
 
+/** Infraestructuras cargadas por el test: sus escritores con retraso se vacían al terminar. */
+const loadedInfra: Array<{ flushAllWriters: () => void }> = [];
+
 async function loadApp() {
   const infra = await import('@infrastructure/index');
+  loadedInfra.push(infra);
   const { usePlanStore } = await import('@presentation/stores/usePlanStore');
   const { useWeeklyPlanStore } = await import('@presentation/stores/useWeeklyPlanStore');
   return { infra, usePlanStore, useWeeklyPlanStore };
@@ -49,6 +53,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Escritores pendientes de este test: vaciarlos ahora evita que escriban durante el test siguiente.
+  while (loadedInfra.length) loadedInfra.pop()!.flushAllWriters();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });

@@ -18,6 +18,7 @@ import { findAsnDestination, missingAsnConfig, type AsnDestConfig } from './AsnD
 import { find830, type Delfor830Entry } from './Delfor830';
 import { findGmLabelSpec, type GmLabelSpec } from './GmLabelSpecs';
 import { resolveGmDestination } from './GmCodeListAdapter';
+import { safeGetItem, safeSetItem } from '../storage/WorkStatePersistence';
 
 export const ASN_CONTROL_LINE = 'DESADV,MGOCSVFLAT,1,ZZ:BFT,ZZ:99W';
 
@@ -116,7 +117,7 @@ const LOG_KEY = 'tlp_asn_log_v1';
 
 export function loadAsnLog(): AsnLog {
   try {
-    const raw = window.localStorage.getItem(LOG_KEY);
+    const raw = safeGetItem(LOG_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : {};
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as AsnLog) : {};
   } catch {
@@ -132,7 +133,7 @@ export function recordAsn(gmCode: string, partCode: string, entry: AsnLogEntry):
     const i = list.findIndex((e) => e.invoiceNo === entry.invoiceNo);
     if (i >= 0) list[i] = entry;
     else list.push(entry);
-    window.localStorage.setItem(LOG_KEY, JSON.stringify(log));
+    safeSetItem(LOG_KEY, JSON.stringify(log));
   } catch {
     /* sin almacenamiento: el acumulado de la siguiente vez no verá este envío */
   }

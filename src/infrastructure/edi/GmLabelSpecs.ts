@@ -13,6 +13,7 @@
 
 import * as XLSX from 'xlsx';
 import { resolveGmDestination } from './GmCodeListAdapter';
+import { safeGetItem, safeSetItem } from '../storage/WorkStatePersistence';
 
 export interface GmLabelSpec {
   /** Texto del destino tal cual en la hoja (SAN LUIS POTOSI, RAMOS (GM)…) */
@@ -100,7 +101,7 @@ export function parseGmLabelSpecs(buffer: ArrayBuffer): GmLabelSpec[] {
 
 export function loadGmLabelSpecs(): GmLabelSpec[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = safeGetItem(STORAGE_KEY);
     return raw ? (JSON.parse(raw) as GmLabelSpec[]) : [];
   } catch {
     return [];
@@ -108,7 +109,7 @@ export function loadGmLabelSpecs(): GmLabelSpec[] {
 }
 
 export function saveGmLabelSpecs(specs: GmLabelSpec[]): void {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(specs));
+  safeSetItem(STORAGE_KEY, JSON.stringify(specs));
 }
 
 /** Busca por destino GM exacto + parte; si no, por ruta (truckGroupKey) + parte. */

@@ -6,6 +6,7 @@
  */
 
 import { resolveGmDestination } from './GmCodeListAdapter';
+import { safeGetItem, safeSetItem } from '../storage/WorkStatePersistence';
 
 export interface AsnDestConfig {
   /** gmCode del destino (GM, GM SILAO, GM BURTON MI…) */
@@ -63,7 +64,7 @@ const STORAGE_KEY = 'tlp_asn_destinations_v1';
 export function loadAsnDestinations(): AsnDestConfig[] {
   let saved: Partial<AsnDestConfig>[] = [];
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = safeGetItem(STORAGE_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     if (Array.isArray(parsed)) saved = parsed as Partial<AsnDestConfig>[];
   } catch {
@@ -78,7 +79,7 @@ export function loadAsnDestinations(): AsnDestConfig[] {
 }
 
 export function saveAsnDestinations(list: AsnDestConfig[]): void {
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  safeSetItem(STORAGE_KEY, JSON.stringify(list));
 }
 
 export function findAsnDestination(list: AsnDestConfig[], destinationName: string): AsnDestConfig | undefined {

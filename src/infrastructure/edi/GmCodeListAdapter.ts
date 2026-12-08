@@ -13,6 +13,7 @@
  */
 
 import * as XLSX from 'xlsx';
+import { safeGetItem, safeSetItem } from '../storage/WorkStatePersistence';
 
 export interface GmCodeEntry {
   easCode: string;
@@ -463,7 +464,7 @@ export function unitPriceFor(
 
 export function loadGmCodeList(): GmCodeEntry[] {
   try {
-    const raw = window.localStorage.getItem(GM_CODES_STORAGE_KEY);
+    const raw = safeGetItem(GM_CODES_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as GmCodeEntry[];
     return Array.isArray(parsed) ? parsed : [];
@@ -473,5 +474,5 @@ export function loadGmCodeList(): GmCodeEntry[] {
 }
 
 export function saveGmCodeList(entries: GmCodeEntry[]): void {
-  window.localStorage.setItem(GM_CODES_STORAGE_KEY, JSON.stringify(entries));
+  safeSetItem(GM_CODES_STORAGE_KEY, JSON.stringify(entries));
 }

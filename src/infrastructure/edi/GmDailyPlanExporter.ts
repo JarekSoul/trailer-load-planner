@@ -27,6 +27,7 @@ import {
   type GmCodeEntry,
   type GmInvoicePrefix,
 } from './GmCodeListAdapter';
+import { safeGetItem, safeRemoveItem, safeSetItem } from '../storage/WorkStatePersistence';
 
 export interface GmInvoiceCounters {
   GMS: number;
@@ -83,12 +84,12 @@ function base64ToArrayBuffer(base64: string): ArrayBuffer {
 }
 
 export function saveGmPlanTemplate(buffer: ArrayBuffer): void {
-  window.localStorage.setItem(GM_TEMPLATE_STORAGE_KEY, arrayBufferToBase64(buffer));
+  safeSetItem(GM_TEMPLATE_STORAGE_KEY, arrayBufferToBase64(buffer));
 }
 
 export function loadGmPlanTemplate(): ArrayBuffer | null {
   try {
-    const raw = window.localStorage.getItem(GM_TEMPLATE_STORAGE_KEY);
+    const raw = safeGetItem(GM_TEMPLATE_STORAGE_KEY);
     return raw ? base64ToArrayBuffer(raw) : null;
   } catch {
     return null;
@@ -96,7 +97,7 @@ export function loadGmPlanTemplate(): ArrayBuffer | null {
 }
 
 export function clearGmPlanTemplate(): void {
-  window.localStorage.removeItem(GM_TEMPLATE_STORAGE_KEY);
+  safeRemoveItem(GM_TEMPLATE_STORAGE_KEY);
 }
 
 export function formatDeliveryDateDmy(deliveryDateIso: string): string {
