@@ -11,6 +11,8 @@
  */
 import { buildBackup, recordChange } from './ChangeMemory';
 import { safeGetItem, safeSetItem } from './WorkStatePersistence';
+import { markMonthsArchived, pendingArchiveMonths, plansOfMonth } from './GmPlanHistoryRepository';
+import { buildMonthlyPlansXlsx, monthlyFileName } from './MonthlyPlansArchive';
 
 export const AUTO_BACKUP_META_KEY = 'tlp_autobackup_v1';
 
@@ -22,7 +24,7 @@ export interface BackupDirHandle {
   getFileHandle(
     name: string,
     opts: { create: boolean },
-  ): Promise<{ createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }> }>;
+  ): Promise<{ createWritable(): Promise<{ write(data: string | Uint8Array): Promise<void>; close(): Promise<void> }> }>;
 }
 
 export interface HandleStore {
@@ -49,6 +51,8 @@ export type AutoBackupStatus =
 export interface AutoBackupResult {
   status: AutoBackupStatus;
   fileName?: string;
+  /** Excel(es) mensuales de planes del día guardados en esta corrida. */
+  planFiles?: string[];
   message?: string;
 }
 
@@ -148,34 +152,74 @@ export async function runMonthlyBackup(opts: RunOptions = {}): Promise<AutoBacku
   const store = opts.store ?? indexedDbHandleStore;
   if (!opts.store && !isAutoBackupSupported()) return { status: 'unsupported' };
   try {
-    if (!opts.force && !needsMonthlyBackup(loadAutoBackupMeta(), now)) return { status: 'up-to-date' };
+    const doJson = Boolean(opts.force) || needsMonthlyBackup(loadAutoBackupMeta(), now);
+    // Meses ya cerrados cuyo Excel de planes del día aún no está en la carpeta.
+    const pending = pendingArchiveMonths(now);
+    if (!doJson && pending.length === 0) return { status: 'up-to-date' };
     const handle = await store.get();
     if (!handle) return { status: 'no-folder' };
     let perm = await handle.queryPermission({ mode: 'readwrite' });
     if (perm !== 'granted' && opts.askPermission) perm = await handle.requestPermission({ mode: 'readwrite' });
     if (perm !== 'granted') return { status: 'needs-permission' };
 
-    const fileName = monthlyBackupFileName(now);
-    const backup = buildBackup();
-    const file = await handle.getFileHandle(fileName, { create: true });
-    const writable = await file.createWritable();
-    await writable.write(JSON.stringify(backup));
-    await writable.close();
+    let fileName: string | undefined;
+    if (doJson) {
+      fileName = monthlyBackupFileName(now);
+      const backup = buildBackup();
+      const file = await handle.getFileHandle(fileName, { create: true });
+      const writable = await file.createWritable();
+      await writable.write(JSON.stringify(backup));
+      await writable.close();
 
-    const meta: AutoBackupMeta = {
-      lastMonth: monthKey(now),
-      lastAt: now.toISOString(),
-      lastFile: fileName,
-      folderName: handle.name,
-    };
-    safeSetItem(AUTO_BACKUP_META_KEY, JSON.stringify(meta));
-    recordChange({
-      origin: 'respaldo',
-      action: 'BACKUP_AUTO',
-      summary: `Respaldo mensual guardado en la carpeta "${handle.name}": ${fileName} (${Object.keys(backup.keys).length} claves)`,
-    });
-    return { status: 'ok', fileName };
+      const meta: AutoBackupMeta = {
+        lastMonth: monthKey(now),
+        lastAt: now.toISOString(),
+        lastFile: fileName,
+        folderName: handle.name,
+      };
+      safeSetItem(AUTO_BACKUP_META_KEY, JSON.stringify(meta));
+      recordChange({
+        origin: 'respaldo',
+        action: 'BACKUP_AUTO',
+        summary: `Respaldo mensual guardado en la carpeta "${handle.name}": ${fileName} (${Object.keys(backup.keys).length} claves)`,
+      });
+    }
+
+    const planFiles = await archiveClosedMonths(handle, pending);
+    return planFiles.length > 0 ? { status: 'ok', fileName, planFiles } : { status: 'ok', fileName };
   } catch (err) {
     return { status: 'error', message: err instanceof Error ? err.message : String(err) };
   }
+}
+
+/**
+ * Escribe `planes_diarios_YYYY-MM.xlsx` (una hoja por día) de cada mes cerrado y lo marca como
+ * respaldado. Si un mes falla se queda pendiente y se reintenta la próxima vez; no tumba el respaldo.
+ */
+async function archiveClosedMonths(handle: BackupDirHandle, months: string[]): Promise<string[]> {
+  const written: string[] = [];
+  const done: string[] = [];
+  for (const month of months) {
+    try {
+      const bytes = await buildMonthlyPlansXlsx(plansOfMonth(month));
+      if (bytes) {
+        const name = monthlyFileName(month);
+        const file = await handle.getFileHandle(name, { create: true });
+        const writable = await file.createWritable();
+        await writable.write(bytes);
+        await writable.close();
+        written.push(name);
+        recordChange({
+          origin: 'respaldo',
+          action: 'BACKUP_AUTO',
+          summary: `Planes del día de ${month} guardados en la carpeta "${handle.name}": ${name}`,
+        });
+      }
+      done.push(month); // mes sin filas también cuenta como cerrado
+    } catch {
+      /* se reintenta en la siguiente corrida */
+    }
+  }
+  if (done.length > 0) markMonthsArchived(done);
+  return written;
 }

@@ -1,3 +1,4 @@
 {
-  "gmPlanHistoryLimit": 14
+  "gmPlanHistoryKeepMonths": 2,
+  "gmPlanHistoryHardLimit": 120
 }

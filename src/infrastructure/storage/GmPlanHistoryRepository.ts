@@ -17,6 +17,7 @@
 import type { GmDailyPlanRow, GmInvoiceCounters } from '../edi/GmDailyPlanExporter';
 import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
 import appConfig from '../config/appConfig.json';
+import { datesToKeep, monthOfDate } from '@domain/shipping/GmHistoryRetention';
 
 export const GM_PREFIXES = ['GMS', 'GMP', 'GMM', 'GMU'] as const;
 
@@ -41,8 +42,11 @@ export interface SavedGmPlan {
 }
 
 const STORAGE_KEY = 'tlp_gm_plan_history_v1';
-/** Cuántas fechas guardar como máximo (las más viejas se borran). Se cambia en config/appConfig.json */
-const MAX_PLANS = Number.isFinite(Number(appConfig.gmPlanHistoryLimit)) && Number(appConfig.gmPlanHistoryLimit) >= 1 ? Math.floor(Number(appConfig.gmPlanHistoryLimit)) : 14;
+/** Meses ya respaldados en Excel (ver MonthlyPlansArchive). */
+const ARCHIVE_KEY = 'tlp_gm_plan_archive_v1';
+/** Cuántos meses recientes se conservan siempre y tope de seguridad: se cambian en config/appConfig.json */
+const KEEP_MONTHS = Math.max(1, Math.floor(Number(appConfig.gmPlanHistoryKeepMonths)) || 2);
+const HARD_LIMIT = Math.max(31, Math.floor(Number(appConfig.gmPlanHistoryHardLimit)) || 120);
 
 const ZERO: GmInvoiceCounters = { GMS: 0, GMP: 0, GMM: 0, GMU: 0 };
 
@@ -81,10 +85,48 @@ export function loadGmPlanHistory(): Record<string, SavedGmPlan> {
   }
 }
 
-function persist(history: Record<string, SavedGmPlan>): void {
-  const dates = Object.keys(history).sort();
+export function loadArchivedMonths(): string[] {
+  try {
+    const parsed = JSON.parse(safeGetItem(ARCHIVE_KEY) ?? '[]') as unknown;
+    return Array.isArray(parsed) ? parsed.filter((m): m is string => typeof m === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markMonthsArchived(months: string[]): void {
+  const all = new Set([...loadArchivedMonths(), ...months]);
+  setItemOrThrow(ARCHIVE_KEY, JSON.stringify([...all].sort()));
+}
+
+const monthKeyOf = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+/** Meses anteriores al actual con planes guardados y sin Excel respaldado todavía. */
+export function pendingArchiveMonths(now: Date = new Date()): string[] {
+  const current = monthKeyOf(now);
+  const done = new Set(loadArchivedMonths());
+  const months = new Set(Object.keys(loadGmPlanHistory()).map(monthOfDate));
+  return [...months].filter((m) => m < current && !done.has(m)).sort();
+}
+
+/** Planes guardados de un mes "YYYY-MM", en orden de fecha. */
+export function plansOfMonth(month: string): SavedGmPlan[] {
+  const history = loadGmPlanHistory();
+  return Object.keys(history)
+    .filter((d) => monthOfDate(d) === month)
+    .sort()
+    .map((d) => history[d]!);
+}
+
+function persist(history: Record<string, SavedGmPlan>, now: Date = new Date()): void {
+  const keep = datesToKeep(Object.keys(history), {
+    currentMonth: monthKeyOf(now),
+    keepMonths: KEEP_MONTHS,
+    hardLimit: HARD_LIMIT,
+    archivedMonths: new Set(loadArchivedMonths()),
+  });
   const trimmed: Record<string, SavedGmPlan> = {};
-  for (const d of dates.slice(-MAX_PLANS)) trimmed[d] = history[d]!;
+  for (const d of keep) trimmed[d] = history[d]!;
   setItemOrThrow(STORAGE_KEY, JSON.stringify(trimmed));
 }
 

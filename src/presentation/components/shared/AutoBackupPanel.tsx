@@ -9,9 +9,14 @@ const fmt = (iso: string) => {
 /** Sección de Historial: respaldo automático mensual a una carpeta de la PC. */
 export function AutoBackupPanel({ onNotify }: { onNotify: (kind: 'success' | 'error', text: string) => void }) {
   const { supported, status, meta, message, chooseFolder, backupNow } = useAutoBackup();
-  const notify = (st: string, msg?: string) =>
+  const notify = (st: string, msg?: string, planFiles?: string[]) =>
     st === 'ok'
-      ? onNotify('success', 'Respaldo del mes guardado en la carpeta.')
+      ? onNotify(
+          'success',
+          planFiles && planFiles.length > 0
+            ? `Respaldo guardado en la carpeta, con el Excel de planes del día: ${planFiles.join(', ')}.`
+            : 'Respaldo del mes guardado en la carpeta.',
+        )
       : onNotify('error', st === 'needs-permission' ? 'Falta dar permiso a la carpeta.' : `No se pudo respaldar${msg ? `: ${msg}` : '.'}`);
   const btn = 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold';
   return (
@@ -25,7 +30,7 @@ export function AutoBackupPanel({ onNotify }: { onNotify: (kind: 'success' | 'er
             <p className="text-xs text-slate-600">
               {meta
                 ? `Carpeta: ${meta.folderName || '—'} · último respaldo: ${fmt(meta.lastAt)} (${meta.lastFile})`
-                : 'Aún no hay carpeta elegida. Al abrir la app, el primer día de cada mes se guarda solo un respaldo ahí.'}
+                : 'Aún no hay carpeta elegida. Al abrir la app, el primer día de cada mes se guarda solo ahí un respaldo y un Excel con los planes del día del mes anterior (una hoja por día).'}
             </p>
           )}
           {status === 'needs-permission' && (
@@ -37,7 +42,7 @@ export function AutoBackupPanel({ onNotify }: { onNotify: (kind: 'success' | 'er
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => void chooseFolder().then((r) => r && notify(r.status, r.message))}
+              onClick={() => void chooseFolder().then((r) => r && notify(r.status, r.message, r.planFiles))}
               className={`${btn} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`}
             >
               <FolderOpen className="h-4 w-4" />
@@ -45,7 +50,7 @@ export function AutoBackupPanel({ onNotify }: { onNotify: (kind: 'success' | 'er
             </button>
             <button
               type="button"
-              onClick={() => void backupNow().then((r) => notify(r.status, r.message))}
+              onClick={() => void backupNow().then((r) => notify(r.status, r.message, r.planFiles))}
               disabled={!meta}
               className={`${btn} border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50`}
             >
