@@ -221,7 +221,8 @@ export function resolveRelTarget(base: string, target: string): string {
 // ─── Motor genérico ───────────────────────────────────────────────────────────
 
 /** Valor a escribir: número, texto, fecha (serial Excel, conserva formato), o vacío */
-export type CellInput = number | string | { date: Date } | null;
+export type { CellInput } from '@domain/shipping/DocTags';
+import type { CellInput } from '@domain/shipping/DocTags';
 
 export interface SheetFillSpec {
   sheetIndex?: number;

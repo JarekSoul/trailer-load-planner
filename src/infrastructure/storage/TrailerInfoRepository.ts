@@ -4,14 +4,11 @@
  * No. de caja, placas y No. de sello.
  */
 
+import type { TrailerInfo } from '@domain/shipping/TrailerInfo';
 import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
 
 
-export interface TrailerInfo {
-  trailerNo?: string;
-  plateNo?: string;
-  sealNo?: string;
-}
+export type { TrailerInfo };
 
 const STORAGE_KEY = 'tlp_trailer_info_v1';
 

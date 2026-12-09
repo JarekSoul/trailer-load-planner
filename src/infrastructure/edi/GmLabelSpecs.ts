@@ -12,38 +12,14 @@
  */
 
 import * as XLSX from 'xlsx';
-import { resolveGmDestination } from './GmCodeListAdapter';
+import { resolveGmDestination } from '@domain/shipping/GmCodes';
+import { normalizeLabelHeader } from '@domain/shipping/GmLabelSpec';
+import type { GmLabelSpec } from '@domain/shipping/GmLabelSpec';
+export { findGmLabelSpec, normalizeLabelHeader } from '@domain/shipping/GmLabelSpec';
+export type { GmLabelSpec };
 import { safeGetItem, setItemOrThrow } from '../storage/WorkStatePersistence';
 
-export interface GmLabelSpec {
-  /** Texto del destino tal cual en la hoja (SAN LUIS POTOSI, RAMOS (GM)…) */
-  destination: string;
-  gmCode: string;
-  truckGroupKey: string;
-  partCode: string;
-  /** Valores por encabezado de la hoja (Label_Print_Line_7, PO Number, G/M/I, …) */
-  values: Record<string, string | number>;
-  poNumber?: string;
-  packageStd?: number;
-  grossKgPerPallet?: number;
-}
-
 const STORAGE_KEY = 'tlp_gm_label_specs_v1';
-
-const norm = (s: unknown) =>
-  String(s ?? '')
-    .trim()
-    .toUpperCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
-
-/** Normaliza un encabezado para compararlo con los del CSV: "Gross Weight (KG)" → "GROSS WEIGHT" */
-export function normalizeLabelHeader(h: unknown): string {
-  return norm(h)
-    .replace(/\(.*?\)/g, ' ')
-    .replace(/[^A-Z0-9/]+/g, ' ')
-    .trim();
-}
 
 const toNum = (v: unknown): number | undefined => {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
@@ -110,19 +86,4 @@ export function loadGmLabelSpecs(): GmLabelSpec[] {
 
 export function saveGmLabelSpecs(specs: GmLabelSpec[]): void {
   setItemOrThrow(STORAGE_KEY, JSON.stringify(specs));
-}
-
-/** Busca por destino GM exacto + parte; si no, por ruta (truckGroupKey) + parte. */
-export function findGmLabelSpec(
-  specs: GmLabelSpec[],
-  partCode: string,
-  gmDestination: string,
-): GmLabelSpec | undefined {
-  const p = norm(partCode);
-  const m = resolveGmDestination(gmDestination);
-  const same = specs.filter((s) => norm(s.partCode) === p);
-  return (
-    same.find((s) => norm(s.gmCode) === norm(m.gmCode)) ??
-    same.find((s) => s.truckGroupKey === m.truckGroupKey)
-  );
 }
