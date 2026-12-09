@@ -44,19 +44,16 @@ const D = (o: Partial<AsnDestConfig> & Pick<AsnDestConfig, 'gmCode' | 'label' | 
   ...o,
 });
 
-/** Valores tomados de los ASN reales de cada destino (dic-2026). Carrier's Ref/SCAC de Burton y Fort Wayne cambian por envío. */
-export const DEFAULT_ASN_DESTINATIONS: AsnDestConfig[] = [
-  D({ gmCode: 'GM', label: 'Ramos', plantCode: '23765', scac: 'REGA', carrierRef: 'REGIO', uom: 'EA', dock: 'CEVA' }),
-  D({ gmCode: 'GM SILAO', label: 'Silao', plantCode: '23005', scac: 'TLXA', carrierRef: 'LARMEX', uom: 'EA', method: 'E', dock: 'ANDROID', typeOfPackage: 'AHB57789' }),
-  D({ gmCode: 'GM SAN LUIS P', label: 'San Luis Potosí', plantCode: '23773', scac: 'ALIA', carrierRef: 'AAMERICA', uom: 'W' }),
-  D({ gmCode: 'GM ARLINGTON', label: 'Arlington', plantCode: '18008', scac: 'TRQV', carrierRef: '55282248', uom: 'EA', dock: 'VAA' }),
-  D({ gmCode: 'GM FACTORY ZERO', label: 'Factory Zero', plantCode: '19019', scac: 'TYBS', carrierRef: 'TYASA', uom: 'EA', packagingLevel: '3', dock: 'AGW', typeOfPackage: '0000CART' }),
-  D({ gmCode: 'GM SPRINGHILL', label: 'Springhill', plantCode: '22010', scac: 'TYBS', carrierRef: 'TYASA', uom: 'EA', dock: '70XVAA' }),
-  D({ gmCode: 'GM BURTON MI', label: 'Burton', plantCode: '17177', altPlants: ['17798'], scac: 'ROCO', carrierRef: 'P114268', uom: 'EA', packagingLevel: '', dock: '7', typeOfPackage: '0000CART', format: 'burton' }),
-  D({ gmCode: 'ORION', label: 'Orion', plantCode: '19017', scac: 'ATGW', carrierRef: 'FLENSA', uom: 'EA', method: 'E', dock: '3XXXX' }),
-  D({ gmCode: 'GM FORT WAYNE', label: 'Fort Wayne', plantCode: '48075', scac: 'FEDX', uom: 'EA', method: 'E', dock: 'T2ANDRV', typeOfPackage: 'AHB57789' }),
-  D({ gmCode: 'GM AUBURN HILLS', label: 'Auburn Hills', plantCode: '' }),
-];
+import destinationsData from './data/asnDestinations.json';
+
+/**
+ * Valores tomados de los ASN reales de cada destino (dic-2026), en `data/asnDestinations.json`
+ * (ahí se editan: planta, SCAC, Carrier's Ref, UOM, dock...). Lo que no aparece en el JSON toma
+ * el valor por defecto de `D`. Carrier's Ref/SCAC de Burton y Fort Wayne cambian por envío.
+ */
+export const DEFAULT_ASN_DESTINATIONS: AsnDestConfig[] = (
+  destinationsData as Array<Partial<AsnDestConfig> & Pick<AsnDestConfig, 'gmCode' | 'label' | 'plantCode'>>
+).map(D);
 
 export function findAsnDestination(list: AsnDestConfig[], destinationName: string): AsnDestConfig | undefined {
   const gm = resolveGmDestination(destinationName).gmCode;

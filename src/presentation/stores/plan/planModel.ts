@@ -11,13 +11,6 @@ export const todayIso = () => {
   return `${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}`;
 };
 
-export const DEFAULT_SAMPLE_ORDERS: DailyOrderItem[] = [
-  { date: todayIso(), partCode: 'NP-4471', pieces: 7500, destinationId: 'saltillo' },
-  { date: todayIso(), partCode: 'NP-8820', pieces: 4800, destinationId: 'laredo' },
-  { date: todayIso(), partCode: 'NP-3105', pieces: 5400, destinationId: 'monterrey' },
-  { date: todayIso(), partCode: 'NP-5590', pieces: 3200, destinationId: 'saltillo' },
-];
-
 /** Campos del store que se guardan (todo menos funciones). */
 export type PlanData = Pick<
   PlanState,
@@ -60,7 +53,7 @@ export const defaultPlanData = (): PlanData => ({
   date: todayIso(),
   truckCount: 2,
   trailerTypeId: '53FT_SECA',
-  orders: DEFAULT_SAMPLE_ORDERS,
+  orders: [],
   ediOriginalTodayOrders: [],
   ediTodayOrders: [],
   ediTomorrowOrders: [],

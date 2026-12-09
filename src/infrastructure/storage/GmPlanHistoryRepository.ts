@@ -16,6 +16,7 @@
 
 import type { GmDailyPlanRow, GmInvoiceCounters } from '../edi/GmDailyPlanExporter';
 import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
+import appConfig from '../config/appConfig.json';
 
 export const GM_PREFIXES = ['GMS', 'GMP', 'GMM', 'GMU'] as const;
 
@@ -40,8 +41,8 @@ export interface SavedGmPlan {
 }
 
 const STORAGE_KEY = 'tlp_gm_plan_history_v1';
-/** Cuántas fechas guardar como máximo (las más viejas se borran) */
-const MAX_PLANS = 14;
+/** Cuántas fechas guardar como máximo (las más viejas se borran). Se cambia en config/appConfig.json */
+const MAX_PLANS = Math.max(1, Math.floor(Number(appConfig.gmPlanHistoryLimit)) || 14);
 
 const ZERO: GmInvoiceCounters = { GMS: 0, GMP: 0, GMM: 0, GMU: 0 };
 

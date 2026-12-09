@@ -1,0 +1,99 @@
+[
+  {
+    "gmCode": "GM",
+    "label": "Ramos",
+    "plantCode": "23765",
+    "scac": "REGA",
+    "carrierRef": "REGIO",
+    "uom": "EA",
+    "dock": "CEVA"
+  },
+  {
+    "gmCode": "GM SILAO",
+    "label": "Silao",
+    "plantCode": "23005",
+    "scac": "TLXA",
+    "carrierRef": "LARMEX",
+    "uom": "EA",
+    "method": "E",
+    "dock": "ANDROID",
+    "typeOfPackage": "AHB57789"
+  },
+  {
+    "gmCode": "GM SAN LUIS P",
+    "label": "San Luis Potosí",
+    "plantCode": "23773",
+    "scac": "ALIA",
+    "carrierRef": "AAMERICA",
+    "uom": "W"
+  },
+  {
+    "gmCode": "GM ARLINGTON",
+    "label": "Arlington",
+    "plantCode": "18008",
+    "scac": "TRQV",
+    "carrierRef": "55282248",
+    "uom": "EA",
+    "dock": "VAA"
+  },
+  {
+    "gmCode": "GM FACTORY ZERO",
+    "label": "Factory Zero",
+    "plantCode": "19019",
+    "scac": "TYBS",
+    "carrierRef": "TYASA",
+    "uom": "EA",
+    "packagingLevel": "3",
+    "dock": "AGW",
+    "typeOfPackage": "0000CART"
+  },
+  {
+    "gmCode": "GM SPRINGHILL",
+    "label": "Springhill",
+    "plantCode": "22010",
+    "scac": "TYBS",
+    "carrierRef": "TYASA",
+    "uom": "EA",
+    "dock": "70XVAA"
+  },
+  {
+    "gmCode": "GM BURTON MI",
+    "label": "Burton",
+    "plantCode": "17177",
+    "altPlants": [
+      "17798"
+    ],
+    "scac": "ROCO",
+    "carrierRef": "P114268",
+    "uom": "EA",
+    "packagingLevel": "",
+    "dock": "7",
+    "typeOfPackage": "0000CART",
+    "format": "burton"
+  },
+  {
+    "gmCode": "ORION",
+    "label": "Orion",
+    "plantCode": "19017",
+    "scac": "ATGW",
+    "carrierRef": "FLENSA",
+    "uom": "EA",
+    "method": "E",
+    "dock": "3XXXX"
+  },
+  {
+    "gmCode": "GM FORT WAYNE",
+    "label": "Fort Wayne",
+    "plantCode": "48075",
+    "scac": "FEDX",
+    "uom": "EA",
+    "method": "E",
+    "dock": "T2ANDRV",
+    "typeOfPackage": "AHB57789"
+  },
+  {
+    "gmCode": "GM AUBURN HILLS",
+    "label": "Auburn Hills",
+    "plantCode": ""
+  }
+]
