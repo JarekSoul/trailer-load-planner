@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { XLSX, loadXlsx } from './xlsxLoader';
 import type { PlanExporter } from '@application/ports';
 import type { Destination, LoadPlan } from '@domain/entities';
 
@@ -6,6 +6,7 @@ export class ExcelPlanExporter implements PlanExporter {
   constructor(private readonly getDestinations: () => Promise<Destination[]> = async () => []) {}
 
   async export(plan: LoadPlan): Promise<Blob> {
+    await loadXlsx();
     const destinations = await this.getDestinations();
     const destNames = new Map(destinations.map((d) => [d.id, d.name]));
 

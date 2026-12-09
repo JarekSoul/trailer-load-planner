@@ -1,4 +1,5 @@
 export { container, createContainer } from './di/container';
+export { loadXlsx } from './excel/xlsxLoader';
 export { buildSampleTemplateWorkbookBlob } from './excel/ExcelTemplateBuilder';
 export { DEFAULT_EXCEL_COLUMN_MAP } from './excel/columnMap';
 export { ExcelWorkbookAdapter } from './excel/ExcelWorkbookAdapter';

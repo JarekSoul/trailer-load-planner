@@ -88,8 +88,8 @@ export function useExcelImport() {
     return result;
   };
 
-  const downloadTemplate = () => {
-    const blob = buildSampleTemplateWorkbookBlob();
+  const downloadTemplate = async () => {
+    const blob = await buildSampleTemplateWorkbookBlob();
     downloadBlob(blob, 'carga_trailers_plantilla.xlsx');
   };
 

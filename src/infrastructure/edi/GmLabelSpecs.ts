@@ -11,7 +11,7 @@
  * por eso la búsqueda es por destino + parte.
  */
 
-import * as XLSX from 'xlsx';
+import { XLSX } from '../excel/xlsxLoader';
 import { resolveGmDestination } from '@domain/shipping/GmCodes';
 import { normalizeLabelHeader } from '@domain/shipping/GmLabelSpec';
 import type { GmLabelSpec } from '@domain/shipping/GmLabelSpec';

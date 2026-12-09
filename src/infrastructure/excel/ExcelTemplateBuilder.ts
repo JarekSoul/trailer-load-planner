@@ -1,9 +1,10 @@
-import * as XLSX from 'xlsx';
+import { XLSX, loadXlsx } from './xlsxLoader';
 import { DEFAULT_TRAILER_TYPES } from '@domain/entities';
 import { DEFAULT_SAMPLE_PARTS } from '../storage/LocalStorageCatalogRepository';
 import { DEFAULT_SAMPLE_DESTINATIONS } from '../storage/LocalStorageDestinationRepository';
 
-export function buildSampleTemplateWorkbookBlob(): Blob {
+export async function buildSampleTemplateWorkbookBlob(): Promise<Blob> {
+  await loadXlsx();
   const wb = XLSX.utils.book_new();
 
   const catalogRows = DEFAULT_SAMPLE_PARTS.map((p) => ({

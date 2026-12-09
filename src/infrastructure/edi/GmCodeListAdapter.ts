@@ -12,7 +12,7 @@
  * Layout anterior (sin precio/pesos) sigue soportado.
  */
 
-import * as XLSX from 'xlsx';
+import { XLSX } from '../excel/xlsxLoader';
 import { safeGetItem, setItemOrThrow } from '../storage/WorkStatePersistence';
 import type { GmCodeEntry } from '@domain/shipping/GmCodes';
 

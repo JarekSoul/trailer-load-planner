@@ -20,7 +20,7 @@ import {
 
 describe('ExcelWorkbookAdapter & ExcelPlanExporter', () => {
   it('importa la plantilla con 50 pedidos, auto-acomoda y exporta Plan_Carga', async () => {
-    const templateBlob = buildSampleTemplateWorkbookBlob();
+    const templateBlob = await buildSampleTemplateWorkbookBlob();
     const buffer = await templateBlob.arrayBuffer();
 
     const catalogRepo = new InMemoryCatalogRepository();

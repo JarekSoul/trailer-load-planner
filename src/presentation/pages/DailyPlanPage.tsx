@@ -4,7 +4,7 @@ import { AlertTriangle, CalendarPlus, Database, Download, CalendarRange, FileSpr
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { type GmCodeEntry } from '@domain/shipping/GmCodes';
 import { todayYYYYMMDD, upcomingPlanningDays } from '@domain/shipping/EdiPlanning';
-import { appendAuditLog, container, loadAuditLog, loadGmCodeList, loadGmPlanTemplate, parseGmCodeListFile, parseGmLabelSpecs, saveGmLabelSpecs, saveGmCodeList, saveGmPlanTemplate, setManualStartCounters, type AuditLogEntry, type GmInvoiceCounters, type SavedGmPlan, writeGmDailyPlanRowsToBlob } from '@presentation/gateway';
+import { appendAuditLog, container, loadXlsx, loadAuditLog, loadGmCodeList, loadGmPlanTemplate, parseGmCodeListFile, parseGmLabelSpecs, saveGmLabelSpecs, saveGmCodeList, saveGmPlanTemplate, setManualStartCounters, type AuditLogEntry, type GmInvoiceCounters, type SavedGmPlan, writeGmDailyPlanRowsToBlob } from '@presentation/gateway';
 import { GmCountersPanel } from '@presentation/components/shared/GmCountersPanel';
 import { TruckCountInput } from '@presentation/components/inputs/TruckCountInput';
 import { DownloadBadge } from '@presentation/components/weekly/DownloadBadge';
@@ -277,6 +277,7 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
     if (!file) return;
     try {
       const buf = await file.arrayBuffer();
+      await loadXlsx();
       const parsed = parseGmCodeListFile(file.name, buf);
       saveGmCodeList(parsed);
       // Hoja "Etiquetas" (PO, Package STD, peso por tarima) para las etiquetas GM

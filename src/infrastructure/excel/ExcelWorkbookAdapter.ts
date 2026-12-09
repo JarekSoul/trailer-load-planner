@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import { XLSX, loadXlsx } from './xlsxLoader';
 import type { ExcelColumnMapping, ExcelImportPreview, ExcelRowError } from '@application/dto';
 import type { ExcelWorkbookReader } from '@application/use-cases';
 import type { Destination, PartNumber, TrailerType } from '@domain/entities';
@@ -59,6 +59,7 @@ export class ExcelWorkbookAdapter implements ExcelWorkbookReader {
   constructor(private readonly columnMap: ExcelColumnMapping = DEFAULT_EXCEL_COLUMN_MAP) {}
 
   async parseWorkbook(fileBuffer: ArrayBuffer): Promise<ExcelImportPreview> {
+    await loadXlsx();
     const wb = XLSX.read(fileBuffer, { type: 'array' });
     const errors: ExcelRowError[] = [];
     const parts: PartNumber[] = [];

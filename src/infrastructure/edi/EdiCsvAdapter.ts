@@ -14,7 +14,7 @@
  *   Forecast_Qty        (AJ) → integer quantity
  */
 
-import * as XLSX from 'xlsx';
+import { XLSX, type WorkBook } from '../excel/xlsxLoader';
 import type { EdiOrder } from '@domain/shipping/EdiOrder';
 import {
   slugify, todayYYYYMMDD, upcomingPlanningDays, tomorrowYYYYMMDD, getWeekEndYYYYMMDD,
@@ -35,7 +35,7 @@ function normalizeHeader(h: string): string {
   return h.trim().toLowerCase().replace(/\s+/g, '_');
 }
 
-function extractRowsFromWorkbook(wb: XLSX.WorkBook, fileName: string): ParsedRow[] {
+function extractRowsFromWorkbook(wb: WorkBook, fileName: string): ParsedRow[] {
   const sheetName = wb.SheetNames[0];
   if (!sheetName) throw new Error(`${fileName}: el archivo no contiene hojas`);
 

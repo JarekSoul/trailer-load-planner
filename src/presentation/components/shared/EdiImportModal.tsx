@@ -16,7 +16,7 @@ import { findGmCodeEntry } from '@domain/shipping/GmCodes';
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { ediForwardNotice, type EdiDemandDiff } from '@domain/shipping/EdiDemandDiff';
 import { todayYYYYMMDD, type EdiParseResult } from '@domain/shipping/EdiPlanning';
-import { loadGmCodeList, parseEdiFiles, type ParseFileInput } from '@presentation/gateway';
+import { loadGmCodeList, loadXlsx, parseEdiFiles, type ParseFileInput } from '@presentation/gateway';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { usePlanStore, type DailyOrderItem } from '@presentation/stores/usePlanStore';
 import { advancePresets, nTrucksPieces } from './ediAdvancePresets';
@@ -92,6 +92,7 @@ export function EdiImportModal({ open, onClose, onApplied }: EdiImportModalProps
         })),
       );
       const knownParts = new Set(parts.map((p) => p.code));
+      await loadXlsx();
       const result = parseEdiFiles(inputs, todayCode, knownParts);
       setParseResult(result);
       try {

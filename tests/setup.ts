@@ -1,4 +1,9 @@
 import '@testing-library/jest-dom/vitest';
+import { loadXlsx } from '@infrastructure/excel/xlsxLoader';
+
+// En la app xlsx se descarga bajo demanda; en las pruebas se deja lista de entrada
+// (tests/infrastructure/XlsxLoader.test.ts prueba la carga bajo demanda en sí).
+await loadXlsx();
 
 if (typeof window !== 'undefined') {
   const hasValidStorage =
