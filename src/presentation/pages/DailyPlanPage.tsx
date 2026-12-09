@@ -1,12 +1,10 @@
 import { useMemo, useState } from 'react';
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { AlertTriangle, CalendarPlus, Database, Download, CalendarRange, FileSpreadsheet, FileText, History, Plus, Printer, Redo2, RefreshCw, Save, Sparkles, Trash2, Undo2, Upload } from 'lucide-react';
+import { AlertTriangle, CalendarRange } from 'lucide-react';
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { type GmCodeEntry } from '@domain/shipping/GmCodes';
 import { todayYYYYMMDD, upcomingPlanningDays } from '@domain/shipping/EdiPlanning';
 import { appendAuditLog, container, loadXlsx, loadAuditLog, loadGmCodeList, loadGmPlanTemplate, parseGmCodeListFile, parseGmLabelSpecs, saveGmLabelSpecs, saveGmCodeList, saveGmPlanTemplate, setManualStartCounters, type AuditLogEntry, type GmInvoiceCounters, type SavedGmPlan, writeGmDailyPlanRowsToBlob } from '@presentation/gateway';
-import { GmCountersPanel } from '@presentation/components/shared/GmCountersPanel';
-import { TruckCountInput } from '@presentation/components/inputs/TruckCountInput';
 import { DownloadBadge } from '@presentation/components/weekly/DownloadBadge';
 import { generateAndSaveGmPlan, gmPlanResultNotice } from '@presentation/hooks/generateGmPlan';
 import { downloadBlob, gmDailyPlanFileName } from '@presentation/hooks/useExcelImport';
@@ -17,6 +15,10 @@ import { formatYmdToIso, dayName } from '@presentation/features/dailyplan/dailyP
 import { DroppableTrailerCard } from '@presentation/features/dailyplan/DroppableTrailerCard';
 import { UnassignedTray } from '@presentation/features/dailyplan/UnassignedTray';
 import { useDailyPlanDerived } from '@presentation/features/dailyplan/useDailyPlanDerived';
+import { AuditLogPanel } from '@presentation/features/dailyplan/AuditLogPanel';
+import { GmPlanPanel } from '@presentation/features/dailyplan/GmPlanPanel';
+import { OrdersEditor } from '@presentation/features/dailyplan/OrdersEditor';
+import { PlanControlBar } from '@presentation/features/dailyplan/PlanControlBar';
 
 
 interface DailyPlanPageProps {
@@ -68,9 +70,6 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
     else if (r.notice) onNotify('info', r.notice);
   };
 
-  const [newOrderPart, setNewOrderPart] = useState(parts[0]?.code ?? '');
-  const [newOrderDest, setNewOrderDest] = useState(destinations[0]?.id ?? '');
-  const [newOrderPieces, setNewOrderPieces] = useState('1500');
   const [gmCodes, setGmCodes] = useState<GmCodeEntry[]>(() => loadGmCodeList());
   const [hasTemplate, setHasTemplate] = useState<boolean>(() => loadGmPlanTemplate() !== null);
   const [auditEntries, setAuditEntries] = useState<AuditLogEntry[]>(() => loadAuditLog());
@@ -240,6 +239,18 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
     else onNotify('success', r.notice ?? 'Plan automático calculado.');
   };
 
+  const handleReplan = () => {
+    const r = replanKeepingLocks(parts, destinations, trailerTypes);
+    if (!r.ok) onNotify('error', r.reason);
+    else
+      onNotify(
+        'info',
+        linkedDay
+          ? 'Reacomodo con los camiones del planeador semanal.'
+          : 'Reacomodo ejecutado respetando tarimas bloqueadas.',
+      );
+  };
+
   const handleSavePlan = async () => {
     try {
       await savePlan(parts, trailerTypes);
@@ -260,16 +271,6 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
         err instanceof Error ? err.message : 'Corrige los errores antes de exportar.',
       );
     }
-  };
-
-  const handleAddOrder = (e: React.FormEvent) => {
-    e.preventDefault();
-    const pieces = Number(newOrderPieces);
-    const partCode = newOrderPart || parts[0]?.code;
-    const destinationId = newOrderDest || destinations[0]?.id;
-    if (!partCode || !destinationId || !Number.isFinite(pieces) || pieces <= 0) return;
-
-    report(addOrder({ date, partCode, pieces, destinationId }));
   };
 
   const handleUploadGmCodes = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -429,156 +430,34 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
 
   return (
     <div className="space-y-5">
-      {/* Panel GM: EDI + Lista de Códigos CS PZ LZMX */}
-      <div className="no-print rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="flex items-center gap-2 text-sm font-bold text-indigo-950">
-              <FileSpreadsheet className="h-4 w-4 text-indigo-600" />
-              Generación automática Plan del Día GM (EDI + CS PZ LZMX)
-            </h3>
-            <p className="text-xs text-indigo-800/80">
-              Base cargada: <strong>{gmCodes.length}</strong> códigos GM · EDI hoy:{' '}
-              <strong>{ediTodayOrders.length}</strong>
-              {upcomingState.map((d) => (
-                <span key={d.ymd}>
-                  {' '}
-                  · {dayName(d.iso)}: <strong>{d.orders.length}</strong>
-                </span>
-              ))}
-            </p>
-            {todaySurplus.length > 0 && (
-              <p
-                role="status"
-                className="mt-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900"
-              >
-                <strong>Sobra hoy</strong> (acomodado sin demanda en el EDI de hoy):{' '}
-                {todaySurplus
-                  .map((s) => `${s.gmDestination} ${s.partCode}: ${s.pieces.toLocaleString('es-MX')} pzs`)
-                  .join(' · ')}
-                . No se quitó nada; ajústalo a mano si ya no se envía.
-              </p>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-50">
-              <Database className="h-3.5 w-3.5" />
-              Cargar lista de códigos (.csv/.xlsx)
-              <input
-                type="file"
-                accept=".csv,.xlsx,.xlsm"
-                onChange={handleUploadGmCodes}
-                className="hidden"
-              />
-            </label>
-
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50">
-              <Upload className="h-3.5 w-3.5" />
-              {hasTemplate ? 'Template Plan ✓' : 'Cargar Template (.xlsx)'}
-              <input
-                type="file"
-                accept=".xlsx,.xlsm"
-                onChange={handleUploadTemplate}
-                className="hidden"
-              />
-            </label>
-
-            <button
-              type="button"
-              onClick={() => {
-                setAuditEntries(loadAuditLog());
-                setShowAuditLog((v) => !v);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            >
-              <History className="h-3.5 w-3.5" />
-              Bitácora ({auditEntries.length})
-            </button>
-
-            {onOpenEdiImport && (
-              <button
-                type="button"
-                onClick={onOpenEdiImport}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-50"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                Subir archivos EDI
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-t border-indigo-200/70 pt-3">
-          <div className="w-full">
-            <GmCountersPanel
-              previous={gmCounterState.previous}
-              today={gmCounterState.today}
-              upcoming={gmCounterState.upcoming}
-              onChangeCounters={handleChangeGmCounters}
-              onRedownload={(plan) => void handleRedownloadSavedPlan(plan)}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleGenerateGmPlan('today')}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Generar Plan del Día (Hoy)
-            </button>
-            {upcomingState.map((d) => {
-              const blocking = blockingDayFor(d.ymd);
-              const noDemand = d.orders.length === 0;
-              const disabled = Boolean(blocking) || noDemand || d.skipped;
-              return (
-                <div key={d.ymd} className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => void handleGenerateGmPlan(d.ymd)}
-                    title={
-                      blocking
-                        ? `Primero genera el ${dayName(blocking.iso)} o márcalo como "no se embarca"`
-                        : noDemand
-                          ? 'Sin demanda ni sobrantes para ese día'
-                          : d.includes.length > 1
-                            ? `Incluye demanda de: ${d.includes.map((x) => dayName(formatYmdToIso(x))).join(' + ')}`
-                            : undefined
-                    }
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <CalendarPlus className="h-3.5 w-3.5" />
-                    {d.saved ? 'Regenerar' : 'Adelantar'} Plan {dayName(d.iso)}
-                    <span className="font-normal text-indigo-600">
-                      {noDemand ? '(sin demanda)' : `(${d.pieces.toLocaleString('es-MX')} pzs)`}
-                    </span>
-                  </button>
-                  {!d.isLast && !d.saved && (
-                    <label className="inline-flex items-center gap-1 text-[11px] text-indigo-900">
-                      <input
-                        type="checkbox"
-                        checked={d.skipped}
-                        onChange={(e) =>
-                          setSkippedDays((prev) => {
-                            const next = new Set(prev);
-                            if (e.target.checked) next.add(d.ymd);
-                            else next.delete(d.ymd);
-                            return next;
-                          })
-                        }
-                      />
-                      No se embarca (pasa al {dayName(upcomingState[upcomingState.indexOf(d) + 1]!.iso)})
-                    </label>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <GmPlanPanel
+        gmCodesCount={gmCodes.length}
+        ediTodayCount={ediTodayOrders.length}
+        hasTemplate={hasTemplate}
+        auditCount={auditEntries.length}
+        upcomingState={upcomingState}
+        todaySurplus={todaySurplus}
+        gmCounterState={gmCounterState}
+        blockingDayFor={blockingDayFor}
+        onUploadGmCodes={handleUploadGmCodes}
+        onUploadTemplate={handleUploadTemplate}
+        onToggleAuditLog={() => {
+          setAuditEntries(loadAuditLog());
+          setShowAuditLog((v) => !v);
+        }}
+        onOpenEdiImport={onOpenEdiImport}
+        onChangeCounters={handleChangeGmCounters}
+        onRedownload={(plan) => void handleRedownloadSavedPlan(plan)}
+        onGenerate={(target) => void handleGenerateGmPlan(target)}
+        onToggleSkipped={(ymd, skipped) =>
+          setSkippedDays((prev) => {
+            const next = new Set(prev);
+            if (skipped) next.add(ymd);
+            else next.delete(ymd);
+            return next;
+          })
+        }
+      />
 
       {weeklyTarget && (
         <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200 bg-teal-50/60 px-4 py-2.5 shadow-sm">
@@ -620,193 +499,33 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
         </div>
       )}
 
-      {/* Barra superior de control */}
-      <div className="no-print flex flex-wrap items-end justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <label htmlFor="plan-date" className="block text-xs font-semibold text-slate-700">
-              Fecha
-            </label>
-            <input
-              id="plan-date"
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
-            />
-          </div>
+      <PlanControlBar
+        date={date}
+        truckCount={truckCount}
+        trailerTypeId={trailerTypeId}
+        trailerTypes={trailerTypes}
+        hasPlan={Boolean(plan)}
+        historyLength={history.length}
+        futureLength={future.length}
+        onDate={setDate}
+        onTruckCount={(n) => report(setTruckCount(n))}
+        onTrailerType={setTrailerTypeId}
+        onAutoPlan={() => void handleAutoPlan()}
+        onReplan={handleReplan}
+        onUndo={undo}
+        onRedo={redo}
+        onSave={() => void handleSavePlan()}
+        onExport={() => void handleExportExcel()}
+      />
 
-          <TruckCountInput
-            value={truckCount}
-            onChange={(n) => report(setTruckCount(n))}
-          />
-
-          <div>
-            <label htmlFor="plan-trailer-type" className="block text-xs font-semibold text-slate-700">
-              Tipo de caja
-            </label>
-            <select
-              id="plan-trailer-type"
-              value={trailerTypeId}
-              onChange={(e) => setTrailerTypeId(e.target.value)}
-              className="mt-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
-            >
-              {trailerTypes.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => void handleAutoPlan()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-          >
-            <Sparkles className="h-4 w-4" />
-            Acomodar en automático
-          </button>
-
-          <button
-            type="button"
-            disabled={!plan}
-            onClick={() => {
-              const r = replanKeepingLocks(parts, destinations, trailerTypes);
-              if (!r.ok) onNotify('error', r.reason);
-              else
-                onNotify(
-                  'info',
-                  linkedDay
-                    ? 'Reacomodo con los camiones del planeador semanal.'
-                    : 'Reacomodo ejecutado respetando tarimas bloqueadas.',
-                );
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Reacomodar
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={history.length === 0}
-            onClick={undo}
-            title="Deshacer"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Undo2 className="h-4 w-4" />
-            Deshacer
-          </button>
-          <button
-            type="button"
-            disabled={future.length === 0}
-            onClick={redo}
-            title="Rehacer"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Redo2 className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            disabled={!plan}
-            onClick={() => void handleSavePlan()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-40"
-          >
-            <Save className="h-4 w-4" />
-            Guardar plan
-          </button>
-          <button
-            type="button"
-            disabled={!plan}
-            onClick={() => void handleExportExcel()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-40"
-          >
-            <Download className="h-4 w-4" />
-            Exportar Excel
-          </button>
-          <button
-            type="button"
-            disabled={!plan}
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Printer className="h-4 w-4" />
-            Imprimir
-          </button>
-        </div>
-      </div>
-
-      {/* Pedidos del día */}
-      <details className="no-print rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <summary className="cursor-pointer text-sm font-bold text-slate-900">
-          Pedidos del día ({orders.length} líneas) — clic para editar o agregar
-        </summary>
-        <div className="mt-3 space-y-3">
-          <form onSubmit={handleAddOrder} className="flex flex-wrap items-end gap-2">
-            <select
-              value={newOrderPart || parts[0]?.code || ''}
-              onChange={(e) => setNewOrderPart(e.target.value)}
-              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-            >
-              {parts.map((p) => (
-                <option key={p.code} value={p.code}>
-                  {p.code} — {p.description}
-                </option>
-              ))}
-            </select>
-            <select
-              value={newOrderDest || destinations[0]?.id || ''}
-              onChange={(e) => setNewOrderDest(e.target.value)}
-              className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-            >
-              {destinations.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              min={1}
-              value={newOrderPieces}
-              onChange={(e) => setNewOrderPieces(e.target.value)}
-              placeholder="Piezas"
-              className="w-28 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-            />
-            <button
-              type="submit"
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-50"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Agregar pedido
-            </button>
-          </form>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {orders.map((order, idx) => (
-              <div
-                key={`${order.partCode}-${order.destinationId}-${idx}`}
-                className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 text-xs"
-              >
-                <span>
-                  <strong>{order.partCode}</strong> · {order.pieces.toLocaleString('es-MX')} pzs →{' '}
-                  {destinationsById.get(order.destinationId)?.name ?? order.destinationId}
-                </span>
-                <button
-                  type="button"
-                        onClick={() => report(removeOrder(idx))}
-                  className="text-slate-400 hover:text-red-600 disabled:opacity-40"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </details>
+      <OrdersEditor
+        orders={orders}
+        parts={parts}
+        destinations={destinations}
+        destinationsById={destinationsById}
+        onAdd={(o) => report(addOrder({ date, ...o }))}
+        onRemove={(idx) => report(removeOrder(idx))}
+      />
 
       {!plan ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
@@ -846,39 +565,7 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
         </DndContext>
       )}
 
-      {showAuditLog && (
-        <div className="no-print rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <History className="h-4 w-4 text-slate-600" />
-              Bitácora de cambios (Base de datos local)
-            </h3>
-<span className="text-[11px] text-slate-500">
-              Últimos 200 · el historial completo (con filtros y restaurar) está en la pestaña Historial
-            </span>
-          </div>
-          {auditEntries.length === 0 ? (
-            <p className="py-3 text-xs text-slate-500">Sin movimientos registrados aún.</p>
-          ) : (
-            <div className="mt-2 max-h-56 overflow-y-auto divide-y divide-slate-100 text-xs">
-              {auditEntries.slice(0, 200).map((entry) => (
-                <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
-                      {entry.action}
-                    </span>
-                    <span className="font-medium text-slate-800">{entry.summary}</span>
-                    {entry.details && <span className="text-slate-500">({entry.details})</span>}
-                  </div>
-                  <span className="text-[11px] text-slate-400">
-                    {new Date(entry.timestamp).toLocaleString('es-MX')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      {showAuditLog && <AuditLogPanel entries={auditEntries} />}
     </div>
   );
 }
