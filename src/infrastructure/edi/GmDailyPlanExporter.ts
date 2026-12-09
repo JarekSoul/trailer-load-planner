@@ -28,6 +28,7 @@ import {
   type GmInvoicePrefix,
 } from './GmCodeListAdapter';
 import { safeGetItem, safeRemoveItem, setItemOrThrow } from '../storage/WorkStatePersistence';
+import type { GmDailyPlanRow } from '@domain/shipping/GmDailyPlanRow';
 
 export interface GmInvoiceCounters {
   GMS: number;
@@ -48,20 +49,7 @@ export interface GmDailyPlanInput {
   templateBuffer?: ArrayBuffer;
 }
 
-export interface GmDailyPlanRow {
-  sn: number;
-  customer: 'GMM' | 'GM LLC';
-  easCustomerCode: 'PT000118' | 'PT000117';
-  easCode: string;
-  partCode: string;
-  lizhongCode: string;
-  pieces: number;
-  deliveryDate: string;
-  trailerQty: number | '';
-  gmDestination: string;
-  invoiceNo: string;
-  truckGroupKey: string;
-}
+export type { GmDailyPlanRow };
 
 const GM_TEMPLATE_STORAGE_KEY = 'tlp_gm_plan_template_v1';
 
