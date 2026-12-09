@@ -3,6 +3,7 @@ import { EdiImportModal } from '@presentation/components/shared/EdiImportModal';
 import { ExcelImportModal } from '@presentation/components/shared/ExcelImportModal';
 import { ChunkErrorBoundary } from '@presentation/components/shared/ChunkErrorBoundary';
 import { Layout, type AppTab } from '@presentation/components/shared/Layout';
+import { WelcomeGuide } from '@presentation/components/shared/WelcomeGuide';
 import { StorageWarning } from '@presentation/components/shared/StorageWarning';
 import { AutoBackupBanner } from '@presentation/components/shared/AutoBackupBanner';
 import { Toast, type ToastMessage } from '@presentation/components/shared/Toast';
@@ -54,6 +55,7 @@ export function App() {
     >
       <StorageWarning />
       <AutoBackupBanner />
+      <WelcomeGuide onGo={setActiveTab} />
       {activeTab === 'weekly-planner' && <WeeklyPlannerPage onNotify={notify} />}
       <ChunkErrorBoundary>
         <Suspense fallback={<div className="p-6 text-sm text-slate-500">Cargando…</div>}>
