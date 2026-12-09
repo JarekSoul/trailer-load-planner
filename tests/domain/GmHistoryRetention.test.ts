@@ -21,13 +21,13 @@ describe('retención del historial GM', () => {
     expect(datesToKeep(days, opts())).toHaveLength(31);
   });
 
-  it('un mes viejo sin respaldo se conserva; con respaldo se borra (menos el último plan)', () => {
+  it('un mes viejo sin respaldo se conserva; con respaldo se borra salvo su último plan', () => {
     const dates = ['2026-09-29', '2026-09-30', '2026-11-30', '2026-12-01'];
     expect(datesToKeep(dates, opts())).toEqual(dates);
-    expect(datesToKeep(dates, opts(['2026-09']))).toEqual(['2026-11-30', '2026-12-01']);
+    expect(datesToKeep(dates, opts(['2026-09']))).toEqual(['2026-09-30', '2026-11-30', '2026-12-01']);
   });
 
-  it('siempre queda el último plan aunque su mes ya esté respaldado', () => {
+  it('siempre queda el último plan de cada mes respaldado (continuidad de consecutivos)', () => {
     expect(datesToKeep(['2026-08-30', '2026-08-31'], opts(['2026-08']))).toEqual(['2026-08-31']);
   });
 

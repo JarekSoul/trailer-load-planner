@@ -185,8 +185,10 @@ export async function runMonthlyBackup(opts: RunOptions = {}): Promise<AutoBacku
       });
     }
 
-    const planFiles = await archiveClosedMonths(handle, pending);
-    return planFiles.length > 0 ? { status: 'ok', fileName, planFiles } : { status: 'ok', fileName };
+    const { written: planFiles, failed } = await archiveClosedMonths(handle, pending);
+    const warn = failed > 0 ? 'No se pudo guardar el Excel de planes del día de algún mes; se reintenta al abrir la app.' : undefined;
+    if (warn && !doJson) return { status: 'error', message: warn };
+    return { status: 'ok', fileName, ...(planFiles.length > 0 ? { planFiles } : {}), ...(warn ? { message: warn } : {}) };
   } catch (err) {
     return { status: 'error', message: err instanceof Error ? err.message : String(err) };
   }
@@ -196,8 +198,9 @@ export async function runMonthlyBackup(opts: RunOptions = {}): Promise<AutoBacku
  * Escribe `planes_diarios_YYYY-MM.xlsx` (una hoja por día) de cada mes cerrado y lo marca como
  * respaldado. Si un mes falla se queda pendiente y se reintenta la próxima vez; no tumba el respaldo.
  */
-async function archiveClosedMonths(handle: BackupDirHandle, months: string[]): Promise<string[]> {
+async function archiveClosedMonths(handle: BackupDirHandle, months: string[]): Promise<{ written: string[]; failed: number }> {
   const written: string[] = [];
+  let failed = 0;
   const done: string[] = [];
   for (const month of months) {
     try {
@@ -217,9 +220,9 @@ async function archiveClosedMonths(handle: BackupDirHandle, months: string[]): P
       }
       done.push(month); // mes sin filas también cuenta como cerrado
     } catch {
-      /* se reintenta en la siguiente corrida */
+      failed++; // se reintenta en la siguiente corrida
     }
   }
   if (done.length > 0) markMonthsArchived(done);
-  return written;
+  return { written, failed };
 }

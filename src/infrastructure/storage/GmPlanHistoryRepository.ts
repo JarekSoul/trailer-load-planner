@@ -118,7 +118,15 @@ export function plansOfMonth(month: string): SavedGmPlan[] {
     .map((d) => history[d]!);
 }
 
-function persist(history: Record<string, SavedGmPlan>, now: Date = new Date()): void {
+/** Un mes vuelve a "pendiente de respaldar" si se escribe un plan suyo después de archivarse. */
+function unarchiveMonthOf(date: string): void {
+  const month = monthOfDate(date);
+  const all = loadArchivedMonths();
+  if (all.includes(month)) setItemOrThrow(ARCHIVE_KEY, JSON.stringify(all.filter((m) => m !== month)));
+}
+
+function persist(history: Record<string, SavedGmPlan>, touchedDate?: string, now: Date = new Date()): void {
+  if (touchedDate) unarchiveMonthOf(touchedDate);
   const keep = datesToKeep(Object.keys(history), {
     currentMonth: monthKeyOf(now),
     keepMonths: KEEP_MONTHS,
@@ -200,7 +208,7 @@ export function saveDownloadedGmPlan(
     pendingRegenerate: false,
   };
   history[date] = plan;
-  persist(history);
+  persist(history, date);
   return plan;
 }
 
@@ -227,7 +235,7 @@ export function setManualStartCounters(date: string, counters: GmInvoiceCounters
       };
   for (const p of GM_PREFIXES) plan.startCounters[p] = Math.max(1, plan.startCounters[p]);
   history[date] = plan;
-  persist(history);
+  persist(history, date);
   return plan;
 }
 
@@ -241,5 +249,5 @@ export function clearManualStartCounters(date: string): void {
   } else {
     history[date] = { ...existing, manual: false };
   }
-  persist(history);
+  persist(history, date);
 }

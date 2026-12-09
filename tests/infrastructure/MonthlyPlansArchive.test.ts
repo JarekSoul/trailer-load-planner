@@ -102,4 +102,29 @@ describe('historial completo del mes y Excel mensual', () => {
     expect(r.planFiles).toBeUndefined();
     expect(files.has('planes_diarios_2026-11.xlsx')).toBe(false);
   });
+
+  it('si se vuelve a guardar un plan de un mes ya respaldado, ese mes vuelve a quedar pendiente', async () => {
+    const { store } = fakeFolder();
+    await runMonthlyBackup({ now: DEC, store });
+    expect(pendingArchiveMonths(DEC)).toEqual([]);
+    saveDownloadedGmPlan('2026-11-04', C, { ...C, GMS: 9 }, [row(1, '2026-11-04')], DEC);
+    expect(loadArchivedMonths()).toEqual([]);
+    expect(pendingArchiveMonths(DEC)).toEqual(['2026-11']);
+    expect(Object.keys(loadGmPlanHistory())).toContain('2026-11-04');
+  });
+
+  it('si falla escribir el Excel avisa y el mes se reintenta', async () => {
+    const { store } = fakeFolder();
+    const bad: HandleStore = {
+      get: async () => {
+        const h = await store.get();
+        return { ...h!, getFileHandle: async (name: string) => { if (name.endsWith('.xlsx')) throw new Error('disco lleno'); return h!.getFileHandle(name, { create: true }); } };
+      },
+      set: async () => undefined,
+    };
+    const r = await runMonthlyBackup({ now: DEC, store: bad });
+    expect(r.status).toBe('ok');
+    expect(r.message).toContain('Excel');
+    expect(loadArchivedMonths()).toEqual([]);
+  });
 });

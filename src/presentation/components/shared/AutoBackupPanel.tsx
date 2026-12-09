@@ -10,7 +10,9 @@ const fmt = (iso: string) => {
 export function AutoBackupPanel({ onNotify }: { onNotify: (kind: 'success' | 'error', text: string) => void }) {
   const { supported, status, meta, message, chooseFolder, backupNow } = useAutoBackup();
   const notify = (st: string, msg?: string, planFiles?: string[]) =>
-    st === 'ok'
+    st === 'ok' && msg
+      ? onNotify('error', msg)
+      : st === 'ok'
       ? onNotify(
           'success',
           planFiles && planFiles.length > 0

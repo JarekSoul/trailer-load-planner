@@ -3,8 +3,8 @@
  *
  * Se conservan TODOS los planes del mes en curso y del anterior. Un mes más viejo solo se borra
  * cuando su Excel mensual ya se guardó en el respaldo (así nunca se pierde un día sin copia).
- * Siempre se queda el último plan (de él salen los consecutivos del día siguiente) y hay un tope
- * de seguridad por si nunca se elige carpeta de respaldo.
+ * Siempre se queda el último plan de cada mes (de él salen los consecutivos del día siguiente, aunque
+ * haya huecos de meses) y hay un tope de seguridad por si nunca se elige carpeta de respaldo.
  */
 
 export interface RetentionOptions {
@@ -31,10 +31,11 @@ export function datesToKeep(dates: string[], o: RetentionOptions): string[] {
   const sorted = [...dates].sort();
   if (sorted.length === 0) return [];
   const oldestRecent = shiftMonth(o.currentMonth, -(Math.max(1, o.keepMonths) - 1));
-  const last = sorted[sorted.length - 1]!;
+  const lastOfMonth = new Map<string, string>();
+  for (const d of sorted) lastOfMonth.set(monthOfDate(d), d);
   let keep = sorted.filter((d) => {
     const m = monthOfDate(d);
-    return m >= oldestRecent || !o.archivedMonths.has(m) || d === last;
+    return m >= oldestRecent || !o.archivedMonths.has(m) || lastOfMonth.get(m) === d;
   });
   if (keep.length > o.hardLimit) keep = keep.slice(-o.hardLimit);
   return keep;
