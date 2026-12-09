@@ -6,7 +6,7 @@ import { moveWarnings, otherDaysLoaded, otherDaysPending, quantityOptions, sourc
 import { normPart, pendingPartsFor, removedDemand, routeDayStatus, truckOccupancy, truckPallets, type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
 import { routeCatalogParts, routePartChoices } from '@domain/weekly/WeeklyPartChoices';
 import { type Ymd } from '@domain/weekly/WeekCalendar';
-import { loadGmCodeList, loadGmLabelSpecs, weeklyDayToOrders, type DownloadedDay } from '@infrastructure/index';
+import { loadGmCodeList, loadGmLabelSpecs, weeklyDayToOrders, type DownloadedDay } from '@presentation/gateway';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { dayDownloadStatus, useWeeklyPlanStore } from '@presentation/stores/useWeeklyPlanStore';
 import { AddPieceDialog, type AddPieceTruckOption } from './AddPieceDialog';

@@ -3,7 +3,7 @@ import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { type FillResult, type FillWithPartOptions } from '@domain/weekly/WeeklyPlanFill';
 import { type MoveOptions, type MoveOutcome, type MoveSource, type MoveTarget } from '@domain/weekly/WeeklyPlanMoves';
 import { type Ymd } from '@domain/weekly/WeekCalendar';
-import { type DownloadedDay } from '@infrastructure/index';
+import { type DownloadedDay } from '@presentation/gateway';
 import { type Tagged } from '@presentation/stores/syncHooks';
 
 export const MAX_HISTORY = 30;

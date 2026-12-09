@@ -4,7 +4,7 @@ import { surplusPartsFor, weekDemandItems } from '@domain/weekly/WeeklyPlanModel
 import { resolveGmDestination } from '@domain/shipping/GmCodes';
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { computeUpcomingDayOrders, upcomingPlanningDays } from '@domain/shipping/EdiPlanning';
-import { getPreviousSavedGmPlan, getSavedGmPlan, loadWeeklyPlanFor, resolveStartCounters, changedSinceDownload, rowsToOrders, weeklyDayToOrders } from '@infrastructure/index';
+import { getPreviousSavedGmPlan, getSavedGmPlan, loadWeeklyPlanFor, resolveStartCounters, changedSinceDownload, rowsToOrders, weeklyDayToOrders } from '@presentation/gateway';
 import { type DownloadStatus } from '@presentation/components/weekly/DownloadBadge';
 import { formatYmdToIso } from '@presentation/features/dailyplan/dailyPlanHelpers';
 import type { LoadPlan } from '@domain/entities';

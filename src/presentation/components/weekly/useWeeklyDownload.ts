@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { type Ymd } from '@domain/weekly/WeekCalendar';
-import { getSavedGmPlan, loadGmCodeList, weeklyDayToOrders, ymdToIso } from '@infrastructure/index';
+import { getSavedGmPlan, loadGmCodeList, weeklyDayToOrders, ymdToIso } from '@presentation/gateway';
 import { generateAndSaveGmPlan, gmPlanResultNotice } from '../../hooks/generateGmPlan';
 import { downloadBlob, gmDailyPlanFileName } from '../../hooks/useExcelImport';
 import { useCatalogStore } from '../../stores/useCatalogStore';

@@ -1,9 +1,9 @@
-import { loadLabelShipTime, saveLabelShipTime } from '@infrastructure/storage/LabelShipTimeRepository';
-import { DOC_TEMPLATE_LABELS, getDocTemplateName, loadDocTemplate, type DocTemplateType } from '@infrastructure/storage/DocTemplateRepository';
+import { loadLabelShipTime, saveLabelShipTime } from '@presentation/gateway';
+import { DOC_TEMPLATE_LABELS, getDocTemplateName, loadDocTemplate, type DocTemplateType } from '@presentation/gateway';
 import { buildPackingLists } from '@domain/shipping/PackingList';
 import { docFileName } from '@domain/shipping/DocFileNames';
 import { type TrailerInfo } from '@domain/shipping/TrailerInfo';
-import { fillPackingListTemplate, loadGmCodeList, fillTaggedTemplate, templateHasTags, csvTemplateHasTags, fillCsvTemplate, loadGmLabelSpecs, loadTrailerInfo } from '@infrastructure/index';
+import { fillPackingListTemplate, loadGmCodeList, fillTaggedTemplate, templateHasTags, csvTemplateHasTags, fillCsvTemplate, loadGmLabelSpecs, loadTrailerInfo } from '@presentation/gateway';
 import type { GmDailyPlanRow } from '@domain/shipping/GmDailyPlanRow';
 
 export interface GeneratedFile {

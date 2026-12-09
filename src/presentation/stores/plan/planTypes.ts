@@ -3,7 +3,7 @@ import type { Destination, LoadPlan, PartNumber, TrailerType } from '@domain/ent
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { type Ymd } from '@domain/weekly/WeekCalendar';
 import { type UpcomingPlanningDay } from '@domain/shipping/EdiPlanning';
-import { type AuditLogEntry } from '@infrastructure/index';
+import { type AuditLogEntry } from '@presentation/gateway';
 import { type Tagged } from '@presentation/stores/syncHooks';
 
 export interface DailyOrderItem extends OrderRecord {

@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { describeShippingRule, expectedTrucksOn, getShippingRule } from '@domain/shipping/GmShippingRules';
 import { type SummaryTotals } from '@domain/shipping/GmDailySummary';
 import { findAsnDestination } from '@domain/shipping/AsnDestinations';
-import { loadAsnDestinations } from '@infrastructure/edi/AsnDestinations';
+import { loadAsnDestinations } from '@presentation/gateway';
 import { findCum } from '@domain/shipping/Delfor830';
-import { loadDelfor830, setCumManual } from '@infrastructure/edi/Delfor830';
+import { loadDelfor830, setCumManual } from '@presentation/gateway';
 import { fmtInt, fmtNum, fmtMoney } from '@presentation/features/summary/summaryFormat';
 
 export function Partial({ value, missing }: { value: string; missing: number }) {

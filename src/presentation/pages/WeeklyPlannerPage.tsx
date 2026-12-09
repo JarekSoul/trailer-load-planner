@@ -8,7 +8,7 @@ import { WeeklyTotals } from '../components/weekly/WeeklyTotals';
 import { dayLabel, sortRoutes, weekTitle } from '../components/weekly/weekLabels';
 import { knownRouteKeys } from '@domain/weekly/WeeklyRoutes';
 import { nextShippingDay } from '@domain/weekly/WeekCalendar';
-import { loadGmCodeList, loadGmLabelSpecs, readDocDestinationNames } from '@infrastructure/index';
+import { loadGmCodeList, loadGmLabelSpecs, readDocDestinationNames } from '@presentation/gateway';
 import { useCatalogStore } from '../stores/useCatalogStore';
 import { usePlanStore } from '../stores/usePlanStore';
 import {

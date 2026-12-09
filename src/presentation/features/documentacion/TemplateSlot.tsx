@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, FileDown, FileSpreadsheet, Trash2, Upload } from 'lucide-react';
-import { docProgress, type DestDocDownloads } from '@infrastructure/storage/DocDownloadsRepository';
-import { clearDocTemplate, DOC_TEMPLATE_LABELS, getDocTemplateName, hasDocTemplate, loadDocTemplate, saveDocTemplate, type DocTemplateType } from '@infrastructure/storage/DocTemplateRepository';
+import { docProgress, type DestDocDownloads } from '@presentation/gateway';
+import { clearDocTemplate, DOC_TEMPLATE_LABELS, getDocTemplateName, hasDocTemplate, loadDocTemplate, saveDocTemplate, type DocTemplateType } from '@presentation/gateway';
 import { buildPackingLists } from '@domain/shipping/PackingList';
 import { type TrailerInfo } from '@domain/shipping/TrailerInfo';
-import { appendAuditLog, recordChange, loadGmCodeList, loadTrailerInfo, saveTrailerInfo } from '@infrastructure/index';
+import { appendAuditLog, recordChange, loadGmCodeList, loadTrailerInfo, saveTrailerInfo } from '@presentation/gateway';
 import type { GmDailyPlanRow } from '@domain/shipping/GmDailyPlanRow';
 import { downloadBytes } from '@presentation/hooks/useExcelImport';
 import { TYPE_META } from '@presentation/features/documentacion/docMeta';

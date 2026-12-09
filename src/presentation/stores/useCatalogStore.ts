@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { ConfigureFillRuleInput } from '@application/dto';
 import type { Destination, PartNumber, TrailerType } from '@domain/entities';
 import { DEFAULT_TRAILER_TYPES } from '@domain/entities';
-import { appendAuditLog, container, registerRehydrator } from '@infrastructure/index';
+import { appendAuditLog, container, registerRehydrator } from '@presentation/gateway';
 
 interface CatalogState {
   parts: PartNumber[];

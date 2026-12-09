@@ -1,6 +1,6 @@
 import type { LoadPlan } from '@domain/entities';
 import { todayYYYYMMDD } from '@domain/shipping/EdiPlanning';
-import { PLAN_STATE_KEY, PLAN_STATE_VERSION, readVersioned, recordChange, type ChangeInput } from '@infrastructure/index';
+import { PLAN_STATE_KEY, PLAN_STATE_VERSION, readVersioned, recordChange, type ChangeInput } from '@presentation/gateway';
 import { stripTag, withTag, type Tagged } from '@presentation/stores/syncHooks';
 import { DailyOrderItem, PlanState } from '@presentation/stores/plan/planTypes';
 

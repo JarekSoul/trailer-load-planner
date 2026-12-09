@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ExcelImportPreview } from '@application/dto';
 import type { OrderImportMode } from '@application/use-cases';
-import { buildSampleTemplateWorkbookBlob, container, recordChange } from '@infrastructure/index';
+import { buildSampleTemplateWorkbookBlob, container, recordChange } from '@presentation/gateway';
 import { useCatalogStore } from '../stores/useCatalogStore';
 import { usePlanStore } from '../stores/usePlanStore';
 

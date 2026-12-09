@@ -6,11 +6,11 @@
 import { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, FileUp } from 'lucide-react';
 import { type AsnDestConfig } from '@domain/shipping/AsnDestinations';
-import { loadAsnDestinations, saveAsnDestinations } from '@infrastructure/edi/AsnDestinations';
+import { loadAsnDestinations, saveAsnDestinations } from '@presentation/gateway';
 import { compareSpecsWith830 } from '@domain/shipping/AsnBuilder';
-import { loadGmLabelSpecs } from '@infrastructure/edi/GmLabelSpecs';
+import { loadGmLabelSpecs } from '@presentation/gateway';
 import { applyCumUpdates, isDeljit, mergeDelfor830, parseDelfor830, parseDeljitCum } from '@domain/shipping/Delfor830';
-import { loadDelfor830, saveDelfor830 } from '@infrastructure/edi/Delfor830';
+import { loadDelfor830, saveDelfor830 } from '@presentation/gateway';
 
 interface Props {
   onNotify: (type: 'success' | 'error' | 'info', text: string) => void;

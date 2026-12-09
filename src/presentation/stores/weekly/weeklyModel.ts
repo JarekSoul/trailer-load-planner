@@ -2,7 +2,7 @@ import { foldWeekDemand, nextShippingDay, planningToday, planningWeek, type Ymd 
 import { weekDemandItems, type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { todayYYYYMMDD } from '@domain/shipping/EdiPlanning';
-import { changedSinceDownload, readVersioned, WEEKLY_UI_KEY, WEEKLY_UI_VERSION, weeklyDayToOrders } from '@infrastructure/index';
+import { changedSinceDownload, readVersioned, WEEKLY_UI_KEY, WEEKLY_UI_VERSION, weeklyDayToOrders } from '@presentation/gateway';
 import { stripTag, withTag, type Tagged } from '@presentation/stores/syncHooks';
 import { MAX_HISTORY, WeeklyView, WeeklyPlanState } from '@presentation/stores/weekly/weeklyTypes';
 

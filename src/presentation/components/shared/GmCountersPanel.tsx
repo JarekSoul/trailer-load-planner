@@ -6,13 +6,8 @@
 
 import { useEffect, useState } from 'react';
 import { Download, History, Lock, Pencil } from 'lucide-react';
-import type { CounterSource, SavedGmPlan } from '@infrastructure/index';
-import {
-  formatInvoiceNumber,
-  getEndCounters,
-  GM_PREFIXES,
-  type GmInvoiceCounters,
-} from '@infrastructure/index';
+import type { CounterSource, SavedGmPlan } from '@presentation/gateway';
+import { formatInvoiceNumber, getEndCounters, GM_PREFIXES, type GmInvoiceCounters } from '@presentation/gateway';
 
 const PREFIX_LABELS: Record<(typeof GM_PREFIXES)[number], string> = {
   GMS: 'Silao',

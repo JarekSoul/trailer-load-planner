@@ -1,4 +1,4 @@
-import { captureCumFromDeljit } from '@infrastructure/edi/Delfor830';
+import { captureCumFromDeljit } from '@presentation/gateway';
 import { useState } from 'react';
 import {
   AlertCircle,
@@ -16,7 +16,7 @@ import { findGmCodeEntry } from '@domain/shipping/GmCodes';
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { ediForwardNotice, type EdiDemandDiff } from '@domain/shipping/EdiDemandDiff';
 import { todayYYYYMMDD, type EdiParseResult } from '@domain/shipping/EdiPlanning';
-import { loadGmCodeList, parseEdiFiles, type ParseFileInput } from '@infrastructure/index';
+import { loadGmCodeList, parseEdiFiles, type ParseFileInput } from '@presentation/gateway';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { usePlanStore, type DailyOrderItem } from '@presentation/stores/usePlanStore';
 import { advancePresets, nTrucksPieces } from './ediAdvancePresets';

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FileSpreadsheet, Plus, Trash2 } from 'lucide-react';
 import type { PartNumber, Trailer, TrailerType } from '@domain/entities';
-import { container } from '@infrastructure/index';
+import { container } from '@presentation/gateway';
 import { TrailerView } from '@presentation/components/trailer/TrailerView';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { NumericRuleInput, TrailerTypeRow, DestinationRow } from '@presentation/features/fillrules/RuleRows';

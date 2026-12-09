@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -55,12 +55,10 @@ describe('capas de la arquitectura', () => {
     expect(bad).toEqual([]);
   });
 
-  it('presentation no depende de más cosas de infrastructure que hoy (solo puede bajar)', () => {
-    // Tope que solo puede bajar: al mover lógica pura a domain este número baja; si sube, hay que pasar por un caso de uso.
-    const MAX_FILES = 32;
-    const files_ = files(join(SRC, 'presentation')).filter((f) =>
-      imports(f).some((s) => s.startsWith('@infrastructure')),
-    );
-    expect(files_.length).toBeLessThanOrEqual(MAX_FILES);
+  it('presentation solo llega a infrastructure por la puerta única (presentation/gateway.ts)', () => {
+    const offenders = files(join(SRC, 'presentation'))
+      .filter((f) => imports(f).some((s) => s.startsWith('@infrastructure')))
+      .map((f) => relative(SRC, f).split(sep).join('/'));
+    expect(offenders).toEqual(['presentation/gateway.ts']);
   });
 });

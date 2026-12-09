@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  chooseBackupFolder,
-  isAutoBackupSupported,
-  loadAutoBackupMeta,
-  runMonthlyBackup,
-  type AutoBackupMeta,
-  type AutoBackupResult,
-  type AutoBackupStatus,
-} from '@infrastructure/index';
+import { chooseBackupFolder, isAutoBackupSupported, loadAutoBackupMeta, runMonthlyBackup, type AutoBackupMeta, type AutoBackupResult, type AutoBackupStatus } from '@presentation/gateway';
 
 const EVENT = 'tlp-autobackup';
 

@@ -1,5 +1,5 @@
 import { BookOpen, FileDown, FileText, Tag } from 'lucide-react';
-import { type DocTemplateType } from '@infrastructure/storage/DocTemplateRepository';
+import { type DocTemplateType } from '@presentation/gateway';
 
 export interface TypeMeta {
   icon: React.ReactNode;

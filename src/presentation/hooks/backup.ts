@@ -1,4 +1,4 @@
-import { backupFileName, buildBackup, recordChange } from '@infrastructure/index';
+import { backupFileName, buildBackup, recordChange } from '@presentation/gateway';
 import { downloadBlob } from './useExcelImport';
 
 /** Descarga un .json con todas las claves tlp_* / tlp.* y lo anota en la memoria de cambios. */

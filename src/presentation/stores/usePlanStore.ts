@@ -4,7 +4,7 @@ import { boardPalletsFor, findDestinationForGm, placeOnBoard } from '@domain/wee
 import { isLooseLoad } from '@domain/shipping/GmShippingRules';
 import { compactEdiDiff, diffEdiDemand, ediDiffSummary, ediForwardDetails, mergeEdiDemandFromDay } from '@domain/shipping/EdiDemandDiff';
 import { todayYYYYMMDD } from '@domain/shipping/EdiPlanning';
-import { container, createDebouncedWriter, isHydrating, loadWeeklyPlanFor, PLAN_STATE_KEY, PLAN_STATE_VERSION, recordChange, registerRehydrator, takeSnapshot, weeklyDayToOrders, weeklyDayTrucks, writeVersioned, type ChangeInput } from '@infrastructure/index';
+import { container, createDebouncedWriter, isHydrating, loadWeeklyPlanFor, PLAN_STATE_KEY, PLAN_STATE_VERSION, recordChange, registerRehydrator, takeSnapshot, weeklyDayToOrders, weeklyDayTrucks, writeVersioned, type ChangeInput } from '@presentation/gateway';
 import { useCatalogStore } from './useCatalogStore';
 import { isSyncing, stripTag, syncHooks, withTag } from './syncHooks';
 import { BoardEditResult, PlanState } from '@presentation/stores/plan/planTypes';

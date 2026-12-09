@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download, HardDrive, History, RotateCcw, Upload } from 'lucide-react';
 import { type EdiDemandDiff } from '@domain/shipping/EdiDemandDiff';
-import { CHANGE_ORIGIN_LABELS, getSnapshot, loadAuditLog, originOf, parseBackupText, restoreBackup, restoreSnapshot, storageUsage, type AuditLogEntry, type ChangeOrigin, type TlpBackup } from '@infrastructure/index';
+import { CHANGE_ORIGIN_LABELS, getSnapshot, loadAuditLog, originOf, parseBackupText, restoreBackup, restoreSnapshot, storageUsage, type AuditLogEntry, type ChangeOrigin, type TlpBackup } from '@presentation/gateway';
 import { ConfirmDialog } from '../components/weekly/ConfirmDialog';
 import { downloadBackup, formatBytes } from '../hooks/backup';
 import { AutoBackupPanel } from '../components/shared/AutoBackupPanel';

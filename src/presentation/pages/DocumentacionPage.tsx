@@ -7,10 +7,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { addDocDestination, loadDocDestinations, removeDocDestination, type DocDestination } from '@infrastructure/storage/DocDestinationRepository';
+import { addDocDestination, loadDocDestinations, removeDocDestination, type DocDestination } from '@presentation/gateway';
 import { TAG_GUIDE } from '@domain/shipping/DocTags';
 import { todayYYYYMMDD } from '@domain/shipping/EdiPlanning';
-import { loadGmPlanHistory } from '@infrastructure/index';
+import { loadGmPlanHistory } from '@presentation/gateway';
 import { AsnDataPanel } from '@presentation/components/shared/AsnDataPanel';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { toIso } from '@presentation/features/documentacion/docMeta';

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import type { Trailer } from '@domain/entities';
-import { container } from '@infrastructure/index';
+import { container } from '@presentation/gateway';
 import { CapacityBar, PalletsSentBar } from '@presentation/components/trailer/CapacityBar';
 import { TrailerView } from '@presentation/components/trailer/TrailerView';
 import { DraggableBlockChip } from '@presentation/features/dailyplan/DraggableBlockChip';

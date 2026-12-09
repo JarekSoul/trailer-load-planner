@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Download } from 'lucide-react';
-import { getStorageErrors, subscribeStorageErrors, type StorageWriteError } from '@infrastructure/index';
+import { getStorageErrors, subscribeStorageErrors, type StorageWriteError } from '@presentation/gateway';
 import { downloadBackup } from '../../hooks/backup';
 
 /**
