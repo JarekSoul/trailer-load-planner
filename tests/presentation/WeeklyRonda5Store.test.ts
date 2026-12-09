@@ -2,7 +2,7 @@
  * Ronda 5 (store): "+ Agregar pieza" y la vista "Días" (planear la semana día por día).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadAuditLog, type EdiOrder } from '@infrastructure/index';
+import { cancelAllWriters, loadAuditLog, type EdiOrder } from '@infrastructure/index';
 import { usePlanStore } from '@presentation/stores/usePlanStore';
 import { planViewDay, useWeeklyPlanStore } from '@presentation/stores/useWeeklyPlanStore';
 
@@ -14,6 +14,7 @@ const o = (part: string, dest: string, pieces: number): EdiOrder => ({ partCode:
 const initialWeekly = useWeeklyPlanStore.getState();
 
 beforeEach(() => {
+  cancelAllWriters(); // escritores pendientes de la prueba anterior no deben pisar este localStorage
   localStorage.clear();
   usePlanStore.setState({ ediDemandByDate: {} });
   useWeeklyPlanStore.setState(initialWeekly, true);
@@ -83,6 +84,7 @@ describe('vista Días: recargar', () => {
   });
 
   it('se guarda la vista y el día elegido', async () => {
+    cancelAllWriters();
     vi.resetModules();
     localStorage.clear();
     const a = await import('@presentation/stores/useWeeklyPlanStore');
