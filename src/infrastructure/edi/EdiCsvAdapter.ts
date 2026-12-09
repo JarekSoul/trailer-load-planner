@@ -15,13 +15,9 @@
  */
 
 import * as XLSX from 'xlsx';
+import type { EdiOrder } from '@domain/shipping/EdiOrder';
 
-export interface EdiOrder {
-  partCode: string;
-  destinationName: string;
-  destinationId: string;
-  pieces: number;
-}
+export type { EdiOrder };
 
 export interface EdiWeeklyOrder extends EdiOrder {
   dates: string[]; // sorted YYYYMMDD dates in the remaining week
