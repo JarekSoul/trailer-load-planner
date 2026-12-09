@@ -72,6 +72,8 @@ async function openHistory() {
   const user = userEvent.setup();
   render(<App />);
   await user.click(await screen.findByRole('button', { name: 'Historial' }));
+  // La pantalla se descarga al abrirla (carga diferida): se espera a que aparezca.
+  await screen.findByText(/Uso de almacenamiento/);
   return user;
 }
 

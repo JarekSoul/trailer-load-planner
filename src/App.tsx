@@ -1,16 +1,12 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { EdiImportModal } from '@presentation/components/shared/EdiImportModal';
 import { ExcelImportModal } from '@presentation/components/shared/ExcelImportModal';
 import { Layout, type AppTab } from '@presentation/components/shared/Layout';
 import { StorageWarning } from '@presentation/components/shared/StorageWarning';
 import { AutoBackupBanner } from '@presentation/components/shared/AutoBackupBanner';
 import { Toast, type ToastMessage } from '@presentation/components/shared/Toast';
-import { DailyPlanPage } from '@presentation/pages/DailyPlanPage';
-import { DailySummaryPage } from '@presentation/pages/DailySummaryPage';
-import { DocumentacionPage } from '@presentation/pages/DocumentacionPage';
-import { FillRulesPage } from '@presentation/pages/FillRulesPage';
-import { HistoryPage } from '@presentation/pages/HistoryPage';
 import { WeeklyPlannerPage } from '@presentation/pages/WeeklyPlannerPage';
+import { DailyPlanPage, DailySummaryPage, DocumentacionPage, FillRulesPage, HistoryPage, preloadPages } from '@presentation/lazyPages';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 // Sincronía en vivo Plan del día ↔ Planeador semanal (llena los ganchos de los stores).
 import '@presentation/stores/boardWeeklySync';
@@ -26,6 +22,10 @@ export function App() {
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  useEffect(() => {
+    preloadPages();
+  }, []);
 
   const notify = (type: ToastMessage['type'], text: string) => {
     setToast({ type, text });
@@ -54,18 +54,20 @@ export function App() {
       <StorageWarning />
       <AutoBackupBanner />
       {activeTab === 'weekly-planner' && <WeeklyPlannerPage onNotify={notify} />}
-      {activeTab === 'fill-rules' && (
-        <FillRulesPage
-          onOpenExcelImport={() => setExcelModalOpen(true)}
-          onNotify={notify}
-        />
-      )}
-      {activeTab === 'daily-plan' && (
-        <DailyPlanPage onOpenEdiImport={() => setEdiModalOpen(true)} onNotify={notify} />
-      )}
-      {activeTab === 'resumen' && <DailySummaryPage onNotify={notify} />}
-      {activeTab === 'documentacion' && <DocumentacionPage onNotify={notify} />}
-      {activeTab === 'historial' && <HistoryPage onNotify={notify} />}
+      <Suspense fallback={<div className="p-6 text-sm text-slate-500">Cargando…</div>}>
+        {activeTab === 'fill-rules' && (
+          <FillRulesPage
+            onOpenExcelImport={() => setExcelModalOpen(true)}
+            onNotify={notify}
+          />
+        )}
+        {activeTab === 'daily-plan' && (
+          <DailyPlanPage onOpenEdiImport={() => setEdiModalOpen(true)} onNotify={notify} />
+        )}
+        {activeTab === 'resumen' && <DailySummaryPage onNotify={notify} />}
+        {activeTab === 'documentacion' && <DocumentacionPage onNotify={notify} />}
+        {activeTab === 'historial' && <HistoryPage onNotify={notify} />}
+      </Suspense>
 
       <ExcelImportModal
         open={excelModalOpen}
