@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
-import { computeUpcomingDayOrders, foldWeekDemand, surplusPartsFor, weekDemandItems, getPreviousSavedGmPlan, getSavedGmPlan, loadWeeklyPlanFor, resolveStartCounters, resolveGmDestination, changedSinceDownload, rowsToOrders, upcomingPlanningDays, weeklyDayToOrders, type EdiOrder } from '@infrastructure/index';
+import { foldWeekDemand } from '@domain/weekly/WeekCalendar';
+import { surplusPartsFor, weekDemandItems } from '@domain/weekly/WeeklyPlanModel';
+import { resolveGmDestination } from '@domain/shipping/GmCodes';
+import { type EdiOrder } from '@domain/shipping/EdiOrder';
+import { computeUpcomingDayOrders, getPreviousSavedGmPlan, getSavedGmPlan, loadWeeklyPlanFor, resolveStartCounters, changedSinceDownload, rowsToOrders, upcomingPlanningDays, weeklyDayToOrders } from '@infrastructure/index';
 import { type DownloadStatus } from '@presentation/components/weekly/DownloadBadge';
 import { formatYmdToIso } from '@presentation/features/dailyplan/dailyPlanHelpers';
 import type { LoadPlan } from '@domain/entities';

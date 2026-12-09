@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { addPieceToTruck, addTruck, fillTruckWithPart as fillTruckWithPartPure, isLooseLoad, loadGmCodeList, loadGmLabelSpecs, moveWarnings, normPart, otherDaysLoaded, otherDaysPending, pendingPartsFor, quantityOptions, removedDemand, routeCatalogParts, routeDayStatus, routePartChoices, sourceBlock, truckOccupancy, truckPallets, weeklyDayToOrders, type DemandItem, type DownloadedDay, type MoveSource, type MoveTarget, type WeeklyPlan, type Ymd } from '@infrastructure/index';
+import { addPieceToTruck, addTruck, fillTruckWithPart as fillTruckWithPartPure } from '@domain/weekly/WeeklyPlanFill';
+import { isLooseLoad } from '@domain/shipping/GmShippingRules';
+import { moveWarnings, otherDaysLoaded, otherDaysPending, quantityOptions, sourceBlock, type MoveSource, type MoveTarget } from '@domain/weekly/WeeklyPlanMoves';
+import { normPart, pendingPartsFor, removedDemand, routeDayStatus, truckOccupancy, truckPallets, type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
+import { routeCatalogParts, routePartChoices } from '@domain/weekly/WeeklyPartChoices';
+import { type Ymd } from '@domain/weekly/WeekCalendar';
+import { loadGmCodeList, loadGmLabelSpecs, weeklyDayToOrders, type DownloadedDay } from '@infrastructure/index';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { dayDownloadStatus, useWeeklyPlanStore } from '@presentation/stores/useWeeklyPlanStore';
 import { AddPieceDialog, type AddPieceTruckOption } from './AddPieceDialog';

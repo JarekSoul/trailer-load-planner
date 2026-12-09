@@ -2,15 +2,9 @@ import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { CalendarCheck, Trash2 } from 'lucide-react';
 import type { TrailerType } from '@domain/entities';
-import {
-  isLooseLoad,
-  palletsByDestination,
-  truckOccupancy,
-  truckPallets,
-  type MoveSource,
-  type MoveTarget,
-  type WeeklyTruck,
-} from '@infrastructure/index';
+import { isLooseLoad } from '@domain/shipping/GmShippingRules';
+import { palletsByDestination, truckOccupancy, truckPallets, type WeeklyTruck } from '@domain/weekly/WeeklyPlanModel';
+import { type MoveSource, type MoveTarget } from '@domain/weekly/WeeklyPlanMoves';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MoveToMenu, type MenuDay, type MenuTruck } from './DayStrip';
 import { ALREADY_SENT, chipText, looseNoFillText, palletsSentText, shortGmName } from './weekLabels';

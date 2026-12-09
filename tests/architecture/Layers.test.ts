@@ -54,4 +54,13 @@ describe('capas de la arquitectura', () => {
     }
     expect(bad).toEqual([]);
   });
+
+  it('presentation no depende de más cosas de infrastructure que hoy (solo puede bajar)', () => {
+    // Tope que solo puede bajar: al mover lógica pura a domain este número baja; si sube, hay que pasar por un caso de uso.
+    const MAX_FILES = 32;
+    const files_ = files(join(SRC, 'presentation')).filter((f) =>
+      imports(f).some((s) => s.startsWith('@infrastructure')),
+    );
+    expect(files_.length).toBeLessThanOrEqual(MAX_FILES);
+  });
 });

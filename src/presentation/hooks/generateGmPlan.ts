@@ -1,20 +1,8 @@
 import type { PartNumber } from '@domain/entities';
-import {
-  exportGmDailyPlanWorkbookBlob,
-  getSavedGmPlan,
-  loadAuditLog,
-  loadGmPlanHistory,
-  resolveStartCounters,
-  recordChange,
-  saveDownloadedGmPlan,
-  takeSnapshot,
-  type AuditLogEntry,
-  type ChangeOrigin,
-  type EdiOrder,
-  type GmCodeEntry,
-  type GmDailyPlanRow,
-  type GmInvoiceCounters,
-} from '@infrastructure/index';
+import { type EdiOrder } from '@domain/shipping/EdiOrder';
+import { type GmCodeEntry } from '@domain/shipping/GmCodes';
+import { type GmDailyPlanRow } from '@domain/shipping/GmDailyPlanRow';
+import { exportGmDailyPlanWorkbookBlob, getSavedGmPlan, loadAuditLog, loadGmPlanHistory, resolveStartCounters, recordChange, saveDownloadedGmPlan, takeSnapshot, type AuditLogEntry, type ChangeOrigin, type GmInvoiceCounters } from '@infrastructure/index';
 
 export interface GenerateGmPlanInput {
   /** Fecha de entrega "YYYY-MM-DD" */

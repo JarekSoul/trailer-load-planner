@@ -1,11 +1,5 @@
-import {
-  palletsFor,
-  type DemandItem,
-  type MoveSource,
-  type MoveTarget,
-  type OtherDayLoaded,
-  type OtherDayPending,
-} from '@infrastructure/index';
+import { palletsFor, type DemandItem } from '@domain/weekly/WeeklyPlanModel';
+import { type MoveSource, type MoveTarget, type OtherDayLoaded, type OtherDayPending } from '@domain/weekly/WeeklyPlanMoves';
 import type { MenuDay, MenuTruck } from './DayStrip';
 import { WeeklyChip } from './WeeklyTruckCard';
 import { ALREADY_SENT, chipText, dayLabel, isPastDay, routeLabel } from './weekLabels';

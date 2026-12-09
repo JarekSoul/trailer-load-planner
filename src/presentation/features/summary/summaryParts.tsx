@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
-import { describeShippingRule, expectedTrucksOn, getShippingRule, type SummaryTotals } from '@infrastructure/index';
-import { findAsnDestination, loadAsnDestinations } from '@infrastructure/edi/AsnDestinations';
-import { findCum, loadDelfor830, setCumManual } from '@infrastructure/edi/Delfor830';
+import { describeShippingRule, expectedTrucksOn, getShippingRule } from '@domain/shipping/GmShippingRules';
+import { type SummaryTotals } from '@domain/shipping/GmDailySummary';
+import { findAsnDestination } from '@domain/shipping/AsnDestinations';
+import { loadAsnDestinations } from '@infrastructure/edi/AsnDestinations';
+import { findCum } from '@domain/shipping/Delfor830';
+import { loadDelfor830, setCumManual } from '@infrastructure/edi/Delfor830';
 import { fmtInt, fmtNum, fmtMoney } from '@presentation/features/summary/summaryFormat';
 
 export function Partial({ value, missing }: { value: string; missing: number }) {

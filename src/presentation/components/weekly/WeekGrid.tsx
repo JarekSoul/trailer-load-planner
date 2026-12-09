@@ -1,15 +1,7 @@
-import {
-  isLooseLoad,
-  routeDayStatus,
-  truckOccupancy,
-  truckPallets,
-  weeklyDayToOrders,
-  type DemandItem,
-  type DownloadedDay,
-  type RouteDayStatus,
-  type WeeklyPlan,
-  type Ymd,
-} from '@infrastructure/index';
+import { isLooseLoad } from '@domain/shipping/GmShippingRules';
+import { routeDayStatus, truckOccupancy, truckPallets, type DemandItem, type RouteDayStatus, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
+import { type Ymd } from '@domain/weekly/WeekCalendar';
+import { weeklyDayToOrders, type DownloadedDay } from '@infrastructure/index';
 import { dayDownloadStatus } from '../../stores/useWeeklyPlanStore';
 import { DownloadBadge } from './DownloadBadge';
 import { TruckCountStepper } from './TruckCountStepper';

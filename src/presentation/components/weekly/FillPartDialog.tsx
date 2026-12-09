@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Search, Wand2 } from 'lucide-react';
-import { rulePiecesPerPallet, type PartChoice } from '@infrastructure/index';
+import { rulePiecesPerPallet } from '@domain/shipping/GmShippingRules';
+import { type PartChoice } from '@domain/weekly/WeeklyPartChoices';
 
 const fmt = (n: number) => n.toLocaleString('es-MX');
 const MAX_RESULTS = 12;

@@ -11,19 +11,10 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import {
-  canAdvanceTo,
-  ediForwardNotice,
-  ruleTruckCapacity,
-  findGmCodeEntry,
-  loadGmCodeList,
-  parseEdiFiles,
-  todayYYYYMMDD,
-  type EdiDemandDiff,
-  type EdiOrder,
-  type EdiParseResult,
-  type ParseFileInput,
-} from '@infrastructure/index';
+import { canAdvanceTo, ruleTruckCapacity } from '@domain/shipping/GmShippingRules';
+import { findGmCodeEntry } from '@domain/shipping/GmCodes';
+import { type EdiOrder } from '@domain/shipping/EdiOrder';
+import { ediForwardNotice, loadGmCodeList, parseEdiFiles, todayYYYYMMDD, type EdiDemandDiff, type EdiParseResult, type ParseFileInput } from '@infrastructure/index';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { usePlanStore, type DailyOrderItem } from '@presentation/stores/usePlanStore';
 import { advancePresets, nTrucksPieces } from './ediAdvancePresets';

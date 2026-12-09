@@ -1,7 +1,10 @@
 /**
  * Textos de la memoria de cambios para el planeador semanal (puros).
  */
-import type { AuditActionType, MoveSource, MoveTarget, WeeklyPlan, WeeklyTruck, Ymd } from '@infrastructure/index';
+import type { MoveSource, MoveTarget } from '@domain/weekly/WeeklyPlanMoves';
+import type { WeeklyPlan, WeeklyTruck } from '@domain/weekly/WeeklyPlanModel';
+import type { Ymd } from '@domain/weekly/WeekCalendar';
+import type { AuditActionType } from '@infrastructure/index';
 import { dayLabel, routeLabel } from '../components/weekly/weekLabels';
 
 const truckPieces = (t: WeeklyTruck | undefined): number => (t ? t.lines.reduce((acc, l) => acc + l.pieces, 0) : 0);

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import type { Destination, LoadPlan, PartNumber, Pallet, TrailerType } from '@domain/entities';
-import { boardPalletsFor, compactEdiDiff, container, createDebouncedWriter, diffEdiDemand, ediDiffSummary, ediForwardDetails, findDestinationForGm, mergeEdiDemandFromDay, isHydrating, loadWeeklyPlanFor, isLooseLoad, placeOnBoard, PLAN_STATE_KEY, PLAN_STATE_VERSION, recordChange, registerRehydrator, takeSnapshot, todayYYYYMMDD, weeklyDayToOrders, weeklyDayTrucks, writeVersioned, type ChangeInput } from '@infrastructure/index';
+import { boardPalletsFor, findDestinationForGm, placeOnBoard } from '@domain/weekly/WeeklyBoardSync';
+import { isLooseLoad } from '@domain/shipping/GmShippingRules';
+import { compactEdiDiff, container, createDebouncedWriter, diffEdiDemand, ediDiffSummary, ediForwardDetails, mergeEdiDemandFromDay, isHydrating, loadWeeklyPlanFor, PLAN_STATE_KEY, PLAN_STATE_VERSION, recordChange, registerRehydrator, takeSnapshot, todayYYYYMMDD, weeklyDayToOrders, weeklyDayTrucks, writeVersioned, type ChangeInput } from '@infrastructure/index';
 import { useCatalogStore } from './useCatalogStore';
 import { isSyncing, stripTag, syncHooks, withTag } from './syncHooks';
 import { BoardEditResult, PlanState } from '@presentation/stores/plan/planTypes';

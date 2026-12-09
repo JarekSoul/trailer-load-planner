@@ -5,22 +5,12 @@
  */
 import { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronRight, FileUp } from 'lucide-react';
-import {
-  loadAsnDestinations,
-  saveAsnDestinations,
-  type AsnDestConfig,
-} from '@infrastructure/edi/AsnDestinations';
-import { compareSpecsWith830 } from '@infrastructure/edi/AsnBuilder';
+import { type AsnDestConfig } from '@domain/shipping/AsnDestinations';
+import { loadAsnDestinations, saveAsnDestinations } from '@infrastructure/edi/AsnDestinations';
+import { compareSpecsWith830 } from '@domain/shipping/AsnBuilder';
 import { loadGmLabelSpecs } from '@infrastructure/edi/GmLabelSpecs';
-import {
-  applyCumUpdates,
-  isDeljit,
-  loadDelfor830,
-  mergeDelfor830,
-  parseDelfor830,
-  parseDeljitCum,
-  saveDelfor830,
-} from '@infrastructure/edi/Delfor830';
+import { applyCumUpdates, isDeljit, mergeDelfor830, parseDelfor830, parseDeljitCum } from '@domain/shipping/Delfor830';
+import { loadDelfor830, saveDelfor830 } from '@infrastructure/edi/Delfor830';
 
 interface Props {
   onNotify: (type: 'success' | 'error' | 'info', text: string) => void;

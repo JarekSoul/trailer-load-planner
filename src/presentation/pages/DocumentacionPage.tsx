@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { addDocDestination, loadDocDestinations, removeDocDestination, type DocDestination } from '@infrastructure/storage/DocDestinationRepository';
-import { loadGmPlanHistory, TAG_GUIDE, todayYYYYMMDD } from '@infrastructure/index';
+import { TAG_GUIDE } from '@domain/shipping/DocTags';
+import { loadGmPlanHistory, todayYYYYMMDD } from '@infrastructure/index';
 import { AsnDataPanel } from '@presentation/components/shared/AsnDataPanel';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { toIso } from '@presentation/features/documentacion/docMeta';

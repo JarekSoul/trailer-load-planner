@@ -1,4 +1,4 @@
-import type { EdiOrder } from '@infrastructure/index';
+import type { EdiOrder } from '@domain/shipping/EdiOrder';
 
 /** Llave de rechazo del modal EDI: parte + destino (slug). */
 export const rejectionKey = (o: Pick<EdiOrder, 'partCode' | 'destinationId'>): string =>

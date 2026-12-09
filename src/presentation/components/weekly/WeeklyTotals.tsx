@@ -1,4 +1,5 @@
-import { isLooseLoad, weekTotals, type DemandItem, type WeeklyPlan } from '@infrastructure/index';
+import { isLooseLoad } from '@domain/shipping/GmShippingRules';
+import { weekTotals, type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
 import { isFedexRoute, palletsSentText, routeLabel, sortRoutes } from './weekLabels';
 
 interface WeeklyTotalsProps {

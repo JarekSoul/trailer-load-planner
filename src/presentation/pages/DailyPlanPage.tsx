@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { AlertTriangle, CalendarPlus, Database, Download, CalendarRange, FileSpreadsheet, FileText, History, Plus, Printer, Redo2, RefreshCw, Save, Sparkles, Trash2, Undo2, Upload } from 'lucide-react';
-import { appendAuditLog, container, loadAuditLog, loadGmCodeList, loadGmPlanTemplate, parseGmCodeListFile, parseGmLabelSpecs, saveGmLabelSpecs, saveGmCodeList, saveGmPlanTemplate, setManualStartCounters, todayYYYYMMDD, upcomingPlanningDays, type AuditLogEntry, type EdiOrder, type GmCodeEntry, type GmInvoiceCounters, type SavedGmPlan, writeGmDailyPlanRowsToBlob } from '@infrastructure/index';
+import { type EdiOrder } from '@domain/shipping/EdiOrder';
+import { type GmCodeEntry } from '@domain/shipping/GmCodes';
+import { appendAuditLog, container, loadAuditLog, loadGmCodeList, loadGmPlanTemplate, parseGmCodeListFile, parseGmLabelSpecs, saveGmLabelSpecs, saveGmCodeList, saveGmPlanTemplate, setManualStartCounters, todayYYYYMMDD, upcomingPlanningDays, type AuditLogEntry, type GmInvoiceCounters, type SavedGmPlan, writeGmDailyPlanRowsToBlob } from '@infrastructure/index';
 import { GmCountersPanel } from '@presentation/components/shared/GmCountersPanel';
 import { TruckCountInput } from '@presentation/components/inputs/TruckCountInput';
 import { DownloadBadge } from '@presentation/components/weekly/DownloadBadge';

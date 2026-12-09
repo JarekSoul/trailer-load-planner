@@ -1,6 +1,8 @@
 import type { OrderRecord } from '@application/ports';
 import type { Destination, LoadPlan, PartNumber, TrailerType } from '@domain/entities';
-import { type AuditLogEntry, type EdiOrder, type UpcomingPlanningDay, type Ymd } from '@infrastructure/index';
+import { type EdiOrder } from '@domain/shipping/EdiOrder';
+import { type Ymd } from '@domain/weekly/WeekCalendar';
+import { type AuditLogEntry, type UpcomingPlanningDay } from '@infrastructure/index';
 import { type Tagged } from '@presentation/stores/syncHooks';
 
 export interface DailyOrderItem extends OrderRecord {

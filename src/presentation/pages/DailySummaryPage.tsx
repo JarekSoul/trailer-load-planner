@@ -5,7 +5,8 @@
  */
 import { useMemo, useState } from 'react';
 import { AlertTriangle, ClipboardList, FileSpreadsheet, MapPin, Printer, Truck } from 'lucide-react';
-import { buildGmDailySummary, exportGmDailySummaryWorkbookBlob, loadGmCodeList, loadGmPlanHistory, upcomingPlanningDays, todayYYYYMMDD } from '@infrastructure/index';
+import { buildGmDailySummary } from '@domain/shipping/GmDailySummary';
+import { exportGmDailySummaryWorkbookBlob, loadGmCodeList, loadGmPlanHistory, upcomingPlanningDays, todayYYYYMMDD } from '@infrastructure/index';
 import { downloadBlob } from '@presentation/hooks/useExcelImport';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { toIso, fmtInt, fmtNum, fmtMoney, fmtPrice, dateLabel } from '@presentation/features/summary/summaryFormat';

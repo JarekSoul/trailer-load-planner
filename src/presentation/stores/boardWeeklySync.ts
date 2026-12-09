@@ -9,19 +9,9 @@
  *   entrada de memoria y un paso de deshacer (etiquetado en los dos stores).
  * - Ningún día se bloquea (Ronda 4c): días pasados, hoy y descargados se editan en ambos lados.
  */
-import {
-  boardFromWeekly,
-  boardRouteConflicts,
-  boardSignature,
-  foldWeekDemand,
-  weekDemandItems,
-  weeklyDaySignature,
-  weeklyFromBoard,
-  type DemandItem,
-  type WeeklyFromBoardResult,
-  type WeeklyPlan,
-  type Ymd,
-} from '@infrastructure/index';
+import { boardFromWeekly, boardRouteConflicts, boardSignature, weeklyDaySignature, weeklyFromBoard, type WeeklyFromBoardResult } from '@domain/weekly/WeeklyBoardSync';
+import { foldWeekDemand, type Ymd } from '@domain/weekly/WeekCalendar';
+import { weekDemandItems, type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
 import { dayLabel } from '../components/weekly/weekLabels';
 import { useCatalogStore } from './useCatalogStore';
 import { boardLinkedDay, usePlanStore } from './usePlanStore';

@@ -1,12 +1,8 @@
 import { useDroppable } from '@dnd-kit/core';
 import { Ban } from 'lucide-react';
-import {
-  palletsFor,
-  type MoveSource,
-  type MoveTarget,
-  type PendingPiecesPart,
-  type Ymd,
-} from '@infrastructure/index';
+import { palletsFor, type PendingPiecesPart } from '@domain/weekly/WeeklyPlanModel';
+import { type MoveSource, type MoveTarget } from '@domain/weekly/WeeklyPlanMoves';
+import { type Ymd } from '@domain/weekly/WeekCalendar';
 import type { MenuDay, MenuTruck } from './DayStrip';
 import { WeeklyChip } from './WeeklyTruckCard';
 import { chipText } from './weekLabels';

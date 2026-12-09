@@ -10,7 +10,8 @@
  *   stores: deshacer/rehacer en cualquiera de las dos pantallas mueve las dos.
  */
 import type { LoadPlan } from '@domain/entities';
-import type { WeeklyPlan, Ymd } from '@infrastructure/index';
+import type { WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
+import type { Ymd } from '@domain/weekly/WeekCalendar';
 
 export type BoardSyncOutcome =
   | { ok: true; board: LoadPlan; tag?: string; notice?: string }

@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { routeDayStatus, type DemandItem, type WeeklyPlan, type Ymd } from '@infrastructure/index';
+import { routeDayStatus, type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
+import { type Ymd } from '@domain/weekly/WeekCalendar';
 import { dayLabel, isPastDay } from './weekLabels';
 
 /**

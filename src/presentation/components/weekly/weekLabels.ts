@@ -1,4 +1,6 @@
-import { GM_SHIPPING_RULES, knownGmDestinations, type GmShippingRule, type Ymd } from '@infrastructure/index';
+import { GM_SHIPPING_RULES, type GmShippingRule } from '@domain/shipping/GmShippingRules';
+import { knownGmDestinations } from '@domain/shipping/GmCodes';
+import { type Ymd } from '@domain/weekly/WeekCalendar';
 
 const WEEKDAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];

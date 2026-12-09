@@ -1,4 +1,8 @@
-import { canAdvanceTo, gmDestinationsForRoute, isLooseLoad, rulePiecesPerPallet, type DemandItem, type MoveSource, type MoveTarget, type WeeklyPlan, type Ymd } from '@infrastructure/index';
+import { canAdvanceTo, isLooseLoad, rulePiecesPerPallet } from '@domain/shipping/GmShippingRules';
+import { gmDestinationsForRoute } from '@domain/shipping/GmCodes';
+import { type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
+import { type MoveSource, type MoveTarget } from '@domain/weekly/WeeklyPlanMoves';
+import { type Ymd } from '@domain/weekly/WeekCalendar';
 import { ruleForRoute } from '@presentation/components/weekly/weekLabels';
 
 export const EPS = 1e-9;

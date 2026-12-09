@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { ArrowRightLeft } from 'lucide-react';
-import type { MoveTarget, Ymd } from '@infrastructure/index';
+import type { MoveTarget } from '@domain/weekly/WeeklyPlanMoves';
+import type { Ymd } from '@domain/weekly/WeekCalendar';
 import { DownloadBadge, type DownloadStatus } from './DownloadBadge';
 import { dayLabel } from './weekLabels';
 

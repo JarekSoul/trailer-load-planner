@@ -1,5 +1,10 @@
 import { create } from 'zustand';
-import { addPieceToTruck as addPieceToTruckPure, addTruck, createDebouncedWriter, downloadedDays, emptyPlan, fillTruck as fillTruckPure, fillTruckWithPart as fillTruckWithPartPure, isHydrating, isLooseLoad, loadWeeklyPlan, movePallets, nextShippingDay, planningToday, planningWeek, recordChange, refillDay, registerRehydrator, removeTrucks, saveWeeklyPlan, sourceBlock, setTruckCount as setTruckCountPure, todayYYYYMMDD, WEEKLY_UI_KEY, WEEKLY_UI_VERSION, writeVersioned, type AuditActionType, type ChangeInput, type DownloadedDay, type MoveSource, type MoveTarget, type WeeklyPlan, type Ymd } from '@infrastructure/index';
+import { addPieceToTruck as addPieceToTruckPure, addTruck, fillTruck as fillTruckPure, fillTruckWithPart as fillTruckWithPartPure, refillDay, removeTrucks, setTruckCount as setTruckCountPure } from '@domain/weekly/WeeklyPlanFill';
+import { emptyPlan, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
+import { isLooseLoad } from '@domain/shipping/GmShippingRules';
+import { movePallets, sourceBlock, type MoveSource, type MoveTarget } from '@domain/weekly/WeeklyPlanMoves';
+import { nextShippingDay, planningToday, planningWeek, type Ymd } from '@domain/weekly/WeekCalendar';
+import { createDebouncedWriter, downloadedDays, isHydrating, loadWeeklyPlan, recordChange, registerRehydrator, saveWeeklyPlan, todayYYYYMMDD, WEEKLY_UI_KEY, WEEKLY_UI_VERSION, writeVersioned, type AuditActionType, type ChangeInput, type DownloadedDay } from '@infrastructure/index';
 import { dayLabel, looseNoFillText, routeLabel } from '@presentation/components/weekly/weekLabels';
 import { usePlanStore } from './usePlanStore';
 import { isSyncing, stripTag, syncHooks, withTag } from './syncHooks';
