@@ -4,13 +4,13 @@
  * exportación a Excel. Se vuelve a exportar todo para no cambiar los imports existentes.
  */
 
-import ExcelJS from 'exceljs';
 import { type DailySummary, type SummaryTotals } from '@domain/shipping/GmDailySummary';
 
 export * from '@domain/shipping/GmDailySummary';
 
 export async function exportGmDailySummaryWorkbookBlob(summary: DailySummary): Promise<Blob> {
-  const wb = new ExcelJS.Workbook();
+  const { default: Excel } = await import('exceljs'); // se carga solo al exportar (pesa ~1 MB)
+  const wb = new Excel.Workbook();
   const ws = wb.addWorksheet('Resumen del día');
   const headers = [
     'No. Parte',

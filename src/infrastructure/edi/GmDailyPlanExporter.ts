@@ -17,7 +17,10 @@
  *   K (10): LZMX INV NO. (GMS/GMP/GMM/GMU + YYMM + seq)
  */
 
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
+
+/** exceljs pesa ~1 MB: se carga solo cuando de verdad se genera un Excel (no al abrir la app). */
+const loadExcelJs = async () => (await import('exceljs')).default;
 import type { EdiOrder } from './EdiCsvAdapter';
 import { ruleTruckCapacity } from './GmShippingRules';
 import {
@@ -257,8 +260,9 @@ const THIN_BORDER: Partial<ExcelJS.Borders> = {
   right: { style: 'thin', color: { argb: 'FF000000' } },
 };
 
-function buildStyledFallbackWorkbook(): ExcelJS.Workbook {
-  const wb = new ExcelJS.Workbook();
+async function buildStyledFallbackWorkbook(): Promise<ExcelJS.Workbook> {
+  const Excel = await loadExcelJs();
+  const wb = new Excel.Workbook();
   const ws = wb.addWorksheet('Hoja1');
 
   const widths = [6, 10, 14, 15, 14, 14, 10, 13, 10, 16, 14, 12, 14, 12, 12, 10, 12, 16, 16, 16, 16, 16, 12, 14, 14];
@@ -370,10 +374,11 @@ export async function writeGmDailyPlanRowsToBlob(
 
   let wb: ExcelJS.Workbook;
   if (templateBuf) {
-    wb = new ExcelJS.Workbook();
+    const Excel = await loadExcelJs();
+    wb = new Excel.Workbook();
     await wb.xlsx.load(templateBuf);
   } else {
-    wb = buildStyledFallbackWorkbook();
+    wb = await buildStyledFallbackWorkbook();
   }
 
   const ws = wb.worksheets[0];
