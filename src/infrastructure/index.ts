@@ -66,6 +66,15 @@ export {
   type TlpBackup,
 } from './storage/ChangeMemory';
 export {
+  chooseBackupFolder,
+  isAutoBackupSupported,
+  loadAutoBackupMeta,
+  runMonthlyBackup,
+  type AutoBackupMeta,
+  type AutoBackupResult,
+  type AutoBackupStatus,
+} from './storage/AutoBackup';
+export {
   compactEdiDiff,
   diffEdiDemand,
   ediDiffSummary,

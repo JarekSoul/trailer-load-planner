@@ -1,0 +1,181 @@
+/**
+ * AutoBackup — respaldo automático MENSUAL a una carpeta de la PC (File System Access API).
+ *
+ * - El usuario elige la carpeta una sola vez (`chooseBackupFolder`); el permiso sobre ella se
+ *   guarda en IndexedDB (el navegador pide reconfirmarlo con un clic cuando se cierra y se abre).
+ * - Al abrir la app, `runMonthlyBackup` escribe `respaldo_planeador_mensual_YYYY-MM.json` si en el
+ *   mes en curso todavía no se hizo. El archivo es el mismo respaldo .json de Historial
+ *   (`buildBackup`), así que "Restaurar respaldo" lo lee tal cual.
+ * - Nunca truena: regresa un estado (`ok`, `up-to-date`, `needs-permission`, `no-folder`, ...).
+ * - La última fecha y la carpeta se anotan en la llave `tlp_autobackup_v1`.
+ */
+import { buildBackup, recordChange } from './ChangeMemory';
+import { safeGetItem, safeSetItem } from './WorkStatePersistence';
+
+export const AUTO_BACKUP_META_KEY = 'tlp_autobackup_v1';
+
+/** Parte mínima de la File System Access API que usamos (los tipos de DOM no la traen toda). */
+export interface BackupDirHandle {
+  readonly name: string;
+  queryPermission(desc: { mode: 'readwrite' }): Promise<'granted' | 'denied' | 'prompt'>;
+  requestPermission(desc: { mode: 'readwrite' }): Promise<'granted' | 'denied' | 'prompt'>;
+  getFileHandle(
+    name: string,
+    opts: { create: boolean },
+  ): Promise<{ createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }> }>;
+}
+
+export interface HandleStore {
+  get(): Promise<BackupDirHandle | null>;
+  set(handle: BackupDirHandle): Promise<void>;
+}
+
+export interface AutoBackupMeta {
+  /** Mes del último respaldo hecho, "YYYY-MM". */
+  lastMonth: string;
+  lastAt: string;
+  lastFile: string;
+  folderName: string;
+}
+
+export type AutoBackupStatus =
+  | 'ok'
+  | 'up-to-date'
+  | 'no-folder'
+  | 'needs-permission'
+  | 'unsupported'
+  | 'error';
+
+export interface AutoBackupResult {
+  status: AutoBackupStatus;
+  fileName?: string;
+  message?: string;
+}
+
+export const monthKey = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+export const monthlyBackupFileName = (d: Date): string => `respaldo_planeador_mensual_${monthKey(d)}.json`;
+
+export function loadAutoBackupMeta(): AutoBackupMeta | null {
+  try {
+    const m = JSON.parse(safeGetItem(AUTO_BACKUP_META_KEY) ?? 'null') as Partial<AutoBackupMeta> | null;
+    if (!m || typeof m !== 'object' || typeof m.lastMonth !== 'string') return null;
+    return {
+      lastMonth: m.lastMonth,
+      lastAt: String(m.lastAt ?? ''),
+      lastFile: String(m.lastFile ?? ''),
+      folderName: String(m.folderName ?? ''),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function needsMonthlyBackup(meta: AutoBackupMeta | null, now: Date): boolean {
+  return !meta || meta.lastMonth !== monthKey(now);
+}
+
+export function isAutoBackupSupported(): boolean {
+  return typeof window !== 'undefined' && typeof (window as { showDirectoryPicker?: unknown }).showDirectoryPicker === 'function';
+}
+
+// ---------------------------------------------------------------------------
+// Guardado del permiso de carpeta en IndexedDB
+// ---------------------------------------------------------------------------
+
+const DB_NAME = 'tlp_autobackup';
+const STORE = 'handles';
+const HANDLE_KEY = 'dir';
+
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+export const indexedDbHandleStore: HandleStore = {
+  async get() {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(HANDLE_KEY);
+      req.onsuccess = () => resolve((req.result as BackupDirHandle | undefined) ?? null);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  async set(handle) {
+    const db = await openDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(handle, HANDLE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+};
+
+/** Abre el selector de carpetas del sistema y recuerda la elegida. Devuelve su nombre. */
+export async function chooseBackupFolder(store: HandleStore = indexedDbHandleStore): Promise<string | null> {
+  if (!isAutoBackupSupported()) return null;
+  try {
+    const picker = (window as unknown as {
+      showDirectoryPicker: (o: { id: string; mode: 'readwrite'; startIn: string }) => Promise<BackupDirHandle>;
+    }).showDirectoryPicker;
+    const handle = await picker({ id: 'tlp-respaldo', mode: 'readwrite', startIn: 'desktop' });
+    await store.set(handle);
+    return handle.name;
+  } catch {
+    return null; // el usuario canceló
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Respaldo
+// ---------------------------------------------------------------------------
+
+export interface RunOptions {
+  now?: Date;
+  /** Hacerlo aunque ya exista el del mes (botón "Respaldar ahora"). */
+  force?: boolean;
+  /** Pedir permiso al navegador (solo válido dentro de un clic del usuario). */
+  askPermission?: boolean;
+  store?: HandleStore;
+}
+
+export async function runMonthlyBackup(opts: RunOptions = {}): Promise<AutoBackupResult> {
+  const now = opts.now ?? new Date();
+  const store = opts.store ?? indexedDbHandleStore;
+  if (!opts.store && !isAutoBackupSupported()) return { status: 'unsupported' };
+  try {
+    if (!opts.force && !needsMonthlyBackup(loadAutoBackupMeta(), now)) return { status: 'up-to-date' };
+    const handle = await store.get();
+    if (!handle) return { status: 'no-folder' };
+    let perm = await handle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted' && opts.askPermission) perm = await handle.requestPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') return { status: 'needs-permission' };
+
+    const fileName = monthlyBackupFileName(now);
+    const backup = buildBackup();
+    const file = await handle.getFileHandle(fileName, { create: true });
+    const writable = await file.createWritable();
+    await writable.write(JSON.stringify(backup));
+    await writable.close();
+
+    const meta: AutoBackupMeta = {
+      lastMonth: monthKey(now),
+      lastAt: now.toISOString(),
+      lastFile: fileName,
+      folderName: handle.name,
+    };
+    safeSetItem(AUTO_BACKUP_META_KEY, JSON.stringify(meta));
+    recordChange({
+      origin: 'respaldo',
+      action: 'BACKUP_AUTO',
+      summary: `Respaldo mensual guardado en la carpeta "${handle.name}": ${fileName} (${Object.keys(backup.keys).length} claves)`,
+    });
+    return { status: 'ok', fileName };
+  } catch (err) {
+    return { status: 'error', message: err instanceof Error ? err.message : String(err) };
+  }
+}

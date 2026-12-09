@@ -16,6 +16,7 @@ import {
 } from '@infrastructure/index';
 import { ConfirmDialog } from '../components/weekly/ConfirmDialog';
 import { downloadBackup, formatBytes } from '../hooks/backup';
+import { AutoBackupPanel } from '../components/shared/AutoBackupPanel';
 
 interface HistoryPageProps {
   onNotify: (type: 'success' | 'error' | 'info', text: string) => void;
@@ -221,6 +222,8 @@ export function HistoryPage({ onNotify }: HistoryPageProps) {
           <span className="pb-1.5 text-xs text-slate-500">{filtered.length.toLocaleString('es-MX')} resultados</span>
         </div>
       </section>
+
+      <AutoBackupPanel onNotify={onNotify} />
 
       <section className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
         {filtered.length === 0 ? (

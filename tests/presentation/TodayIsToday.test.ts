@@ -6,6 +6,7 @@
  * "Mañana" es el siguiente día de envío: viernes → sábado, sábado → lunes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cancelAllWriters } from '@infrastructure/index';
 import { usePlanStore } from '@presentation/stores/usePlanStore';
 import {
   planViewDay,
@@ -24,7 +25,11 @@ const FRI11 = '20261211';
 const initialWeekly = useWeeklyPlanStore.getState();
 const st = () => useWeeklyPlanStore.getState();
 
+// Los guardados con retraso de un test no deben escribir sobre el localStorage del siguiente
+// (causaba un fallo intermitente bajo carga): se cancelan aquí y, en los tests con módulos
+// recargados, se simulan los temporizadores.
 beforeEach(() => {
+  cancelAllWriters(); // escritores pendientes de tests anteriores (misma instancia que los stores importados arriba)
   localStorage.clear();
   usePlanStore.setState({ ediDemandByDate: {} });
   useWeeklyPlanStore.setState(initialWeekly, true);
@@ -109,7 +114,7 @@ describe('Ronda 7: lo guardado de sesiones anteriores no lo manda a otra semana'
     localStorage.setItem('tlp.weeklyUi', JSON.stringify({ version: 1, data }));
 
   it('weekKey guardado viejo (semana del 7 dic) se ignora: abre la semana de hoy, sin día elegido de otra semana', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(new Date(2026, 11, 4, 9, 0, 0)); // viernes 4 dic 2026
     vi.resetModules();
     localStorage.clear();
@@ -137,7 +142,7 @@ describe('Ronda 7: lo guardado de sesiones anteriores no lo manda a otra semana'
   });
 
   it('el día elegido guardado se restaura si es de la semana de hoy', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(new Date(2026, 11, 4, 9, 0, 0)); // viernes 4 dic 2026
     vi.resetModules();
     localStorage.clear();

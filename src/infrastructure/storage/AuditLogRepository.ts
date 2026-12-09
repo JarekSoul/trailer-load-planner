@@ -51,6 +51,7 @@ export type AuditActionType =
   | 'BOARD_LOADED'
   // Respaldo / historial
   | 'BACKUP_DOWNLOADED'
+  | 'BACKUP_AUTO'
   | 'BACKUP_RESTORED'
   | 'SNAPSHOT_RESTORED';
 
@@ -126,6 +127,7 @@ const ORIGIN_BY_ACTION: Partial<Record<AuditActionType, ChangeOrigin>> = {
   EXCEL_IMPORTED: 'catalogo',
   DOCS_GENERATED: 'documentos',
   BACKUP_DOWNLOADED: 'respaldo',
+  BACKUP_AUTO: 'respaldo',
   BACKUP_RESTORED: 'respaldo',
   SNAPSHOT_RESTORED: 'respaldo',
 };

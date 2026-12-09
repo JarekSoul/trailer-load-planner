@@ -14,7 +14,7 @@ describe('Ronda 7: fecha local del Plan del día', () => {
 
   it('viernes 4 dic 20:00 en Monterrey → date = 2026-12-04', async () => {
     process.env.TZ = 'America/Monterrey';
-    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(new Date('2026-12-05T02:00:00Z')); // vie 4 dic 20:00 en Monterrey
     expect(new Date().getDate()).toBe(4);
     localStorage.clear();

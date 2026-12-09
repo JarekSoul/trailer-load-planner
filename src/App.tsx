@@ -3,6 +3,7 @@ import { EdiImportModal } from '@presentation/components/shared/EdiImportModal';
 import { ExcelImportModal } from '@presentation/components/shared/ExcelImportModal';
 import { Layout, type AppTab } from '@presentation/components/shared/Layout';
 import { StorageWarning } from '@presentation/components/shared/StorageWarning';
+import { AutoBackupBanner } from '@presentation/components/shared/AutoBackupBanner';
 import { Toast, type ToastMessage } from '@presentation/components/shared/Toast';
 import { DailyPlanPage } from '@presentation/pages/DailyPlanPage';
 import { DailySummaryPage } from '@presentation/pages/DailySummaryPage';
@@ -51,6 +52,7 @@ export function App() {
       onToggleDockMode={() => setDockMode((v) => !v)}
     >
       <StorageWarning />
+      <AutoBackupBanner />
       {activeTab === 'weekly-planner' && <WeeklyPlannerPage onNotify={notify} />}
       {activeTab === 'fill-rules' && (
         <FillRulesPage
