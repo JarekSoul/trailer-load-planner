@@ -96,13 +96,35 @@ export function parseDelfor830(text: string): Delfor830Entry[] {
   return Array.from(byKey.values());
 }
 
-/** Une entradas nuevas con las guardadas: gana la de fecha de acumulado más reciente. */
+/**
+ * Une entradas nuevas con las guardadas. El acumulado (cantidad y fecha) lo manda la fecha más
+ * reciente; los datos de la parte (PO, paquete, dock, STD, modelo) vienen del 830 y nunca se
+ * pierden: un renglón creado solo con el acumulado del EDI diario se completa con el 830 aunque
+ * el acumulado del 830 sea de una fecha anterior.
+ */
 export function mergeDelfor830(current: Delfor830Entry[], incoming: Delfor830Entry[]): Delfor830Entry[] {
   const map = new Map(current.map((e) => [`${e.plant}|${e.partCode}`, e]));
   for (const e of incoming) {
     const k = `${e.plant}|${e.partCode}`;
     const prev = map.get(k);
-    if (!prev || e.cumDate >= prev.cumDate) map.set(k, e);
+    if (!prev) {
+      map.set(k, e);
+      continue;
+    }
+    const newer = e.cumDate >= prev.cumDate;
+    const base = newer ? e : prev;
+    const pick = (a: string, b: string) => a || b;
+    map.set(k, {
+      ...base,
+      poNumber: pick(e.poNumber, prev.poNumber),
+      typeOfPackage: pick(e.typeOfPackage, prev.typeOfPackage),
+      receivingDock: pick(e.receivingDock, prev.receivingDock),
+      deliveryLocation: pick(e.deliveryLocation, prev.deliveryLocation),
+      modelYear: pick(e.modelYear, prev.modelYear),
+      packageStd: e.packageStd ?? prev.packageStd,
+      cumQty: base.cumQty,
+      cumDate: base.cumDate,
+    });
   }
   return Array.from(map.values());
 }
