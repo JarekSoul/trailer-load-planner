@@ -42,7 +42,7 @@ export interface SavedGmPlan {
 
 const STORAGE_KEY = 'tlp_gm_plan_history_v1';
 /** Cuántas fechas guardar como máximo (las más viejas se borran). Se cambia en config/appConfig.json */
-const MAX_PLANS = Math.max(1, Math.floor(Number(appConfig.gmPlanHistoryLimit)) || 14);
+const MAX_PLANS = Number.isFinite(Number(appConfig.gmPlanHistoryLimit)) && Number(appConfig.gmPlanHistoryLimit) >= 1 ? Math.floor(Number(appConfig.gmPlanHistoryLimit)) : 14;
 
 const ZERO: GmInvoiceCounters = { GMS: 0, GMP: 0, GMM: 0, GMU: 0 };
 
