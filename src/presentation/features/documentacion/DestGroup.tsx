@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import JSZip from 'jszip';
 import { Archive, Check, ChevronDown, ChevronRight, FileDown, MapPin, Trash2 } from 'lucide-react';
 import { type DocDestination } from '@presentation/gateway';
 import { docProgress, getDocDownloads, markDocDownloaded } from '@presentation/gateway';
@@ -138,6 +137,7 @@ export function DestGroup({
     }
     setZipping(true);
     try {
+      const { default: JSZip } = await import('jszip');
       const zip = new JSZip();
       const safeName = dest.name.replace(/[^a-z0-9]/gi, '_');
 

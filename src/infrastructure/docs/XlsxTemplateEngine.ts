@@ -14,7 +14,7 @@
  *  - Calcula valores en caché para vistas previas y pide a Excel recalcular al abrir.
  */
 
-import JSZip from 'jszip';
+import type JSZip from 'jszip';
 
 // ─── Utilidades de XML / celdas ───────────────────────────────────────────────
 
@@ -256,7 +256,9 @@ export interface TemplateCell {
 }
 
 async function loadZip(template: ArrayBuffer | Uint8Array): Promise<JSZip> {
-  return JSZip.loadAsync(template).catch(() => {
+  // jszip se descarga solo cuando se llena un template (no va en el paquete inicial).
+  const { default: JSZipLib } = await import('jszip');
+  return JSZipLib.loadAsync(template).catch(() => {
     throw new Error('El template debe ser .xlsx o .xlsm (el formato .xls viejo no se puede llenar).');
   });
 }

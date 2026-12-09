@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { EdiImportModal } from '@presentation/components/shared/EdiImportModal';
 import { ExcelImportModal } from '@presentation/components/shared/ExcelImportModal';
+import { ChunkErrorBoundary } from '@presentation/components/shared/ChunkErrorBoundary';
 import { Layout, type AppTab } from '@presentation/components/shared/Layout';
 import { StorageWarning } from '@presentation/components/shared/StorageWarning';
 import { AutoBackupBanner } from '@presentation/components/shared/AutoBackupBanner';
@@ -54,20 +55,22 @@ export function App() {
       <StorageWarning />
       <AutoBackupBanner />
       {activeTab === 'weekly-planner' && <WeeklyPlannerPage onNotify={notify} />}
-      <Suspense fallback={<div className="p-6 text-sm text-slate-500">Cargando…</div>}>
-        {activeTab === 'fill-rules' && (
-          <FillRulesPage
-            onOpenExcelImport={() => setExcelModalOpen(true)}
-            onNotify={notify}
-          />
-        )}
-        {activeTab === 'daily-plan' && (
-          <DailyPlanPage onOpenEdiImport={() => setEdiModalOpen(true)} onNotify={notify} />
-        )}
-        {activeTab === 'resumen' && <DailySummaryPage onNotify={notify} />}
-        {activeTab === 'documentacion' && <DocumentacionPage onNotify={notify} />}
-        {activeTab === 'historial' && <HistoryPage onNotify={notify} />}
-      </Suspense>
+      <ChunkErrorBoundary>
+        <Suspense fallback={<div className="p-6 text-sm text-slate-500">Cargando…</div>}>
+          {activeTab === 'fill-rules' && (
+            <FillRulesPage
+              onOpenExcelImport={() => setExcelModalOpen(true)}
+              onNotify={notify}
+            />
+          )}
+          {activeTab === 'daily-plan' && (
+            <DailyPlanPage onOpenEdiImport={() => setEdiModalOpen(true)} onNotify={notify} />
+          )}
+          {activeTab === 'resumen' && <DailySummaryPage onNotify={notify} />}
+          {activeTab === 'documentacion' && <DocumentacionPage onNotify={notify} />}
+          {activeTab === 'historial' && <HistoryPage onNotify={notify} />}
+        </Suspense>
+      </ChunkErrorBoundary>
 
       <ExcelImportModal
         open={excelModalOpen}
