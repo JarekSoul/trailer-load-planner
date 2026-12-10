@@ -70,6 +70,8 @@ export function DestGroup({
   const isUS = resolveGmDestination(dest.name).country === 'US';
   const checkCols: { key: CheckKey; label: string }[] = [
     { key: 'eas', label: 'EAS' },
+    // Hoja de salida: se hace por fuera; este cuadrito solo marca que ya existe
+    { key: 'salida', label: 'Salida' },
     { key: 'asn', label: 'ASN' },
     ...(isUS ? [{ key: 'prisma' as CheckKey, label: 'Prisma' }] : []),
   ];

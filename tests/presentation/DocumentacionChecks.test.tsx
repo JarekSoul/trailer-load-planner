@@ -1,5 +1,5 @@
 /**
- * Documentación: cuadritos EAS · ASN · Prisma por envío (Prisma solo destinos de EEUU).
+ * Documentación: cuadritos EAS · Salida · ASN · Prisma por envío (Prisma solo destinos de EEUU).
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
@@ -48,6 +48,35 @@ describe('Documentación — cuadritos EAS / ASN / Prisma', () => {
     expect(getDocChecks(ISO, 'GM SILAO').GMM1?.eas).toBe(true);
     await userEvent.click(eas);
     expect(eas).not.toBeChecked();
+  });
+});
+
+describe('Documentación — cuadrito Salida (hoja de salida hecha por fuera)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    saveDownloadedGmPlan(ISO, C0, { ...C0, GMM: 1, GMU: 1 }, [
+      row('GMM1', 'GM SILAO', 'SIL#0'),
+      row('GMU1', 'GM ARLINGTON', 'ARL#0'),
+    ]);
+  });
+
+  it('está en todos los destinos, entre EAS y ASN, y se guarda por envío', async () => {
+    render(<DocumentacionPage onNotify={() => {}} />);
+    const silao = await screen.findByTestId('dest-GM SILAO');
+    const order = (box: HTMLElement, inv: string) =>
+      within(within(box).getByTestId(`checks-row-${inv}`))
+        .getAllByRole('checkbox')
+        .map((c) => c.getAttribute('aria-label'));
+    expect(order(silao, 'GMM1')).toEqual(['EAS GMM1', 'Salida GMM1', 'ASN GMM1']);
+    const arl = screen.getByTestId('dest-GM ARLINGTON');
+    await userEvent.click(within(arl).getByRole('button', { name: /GM ARLINGTON/ }));
+    expect(order(arl, 'GMU1')).toEqual(['EAS GMU1', 'Salida GMU1', 'ASN GMU1', 'Prisma GMU1']);
+
+    const salida = within(silao).getByLabelText('Salida GMM1');
+    await userEvent.click(salida);
+    expect(salida).toBeChecked();
+    expect(getDocChecks(ISO, 'GM SILAO').GMM1?.salida).toBe(true);
+    expect(getDocChecks(ISO, 'GM SILAO').GMM1?.eas).toBeUndefined();
   });
 });
 

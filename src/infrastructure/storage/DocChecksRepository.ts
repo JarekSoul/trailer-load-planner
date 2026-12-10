@@ -1,15 +1,15 @@
 /**
  * DocChecksRepository
- * Cuadritos marcables por envío en Documentación (EAS · ASN · Prisma). Solo visuales,
+ * Cuadritos marcables por envío en Documentación (EAS · Salida · ASN · Prisma). Solo visuales,
  * los marca Jarek a mano. Prisma aplica únicamente a destinos de Estados Unidos.
  *
- * Key: tlp_doc_checks_v1 → { [fecha]: { [destino]: { [envío]: { eas?, asn?, prisma? } } } }
+ * Key: tlp_doc_checks_v1 → { [fecha]: { [destino]: { [envío]: { eas?, salida?, asn?, prisma? } } } }
  */
 
 import { safeGetItem, setItemOrThrow } from './WorkStatePersistence';
 
 
-export type CheckKey = 'eas' | 'asn' | 'prisma';
+export type CheckKey = 'eas' | 'salida' | 'asn' | 'prisma';
 export type InvoiceChecks = Partial<Record<CheckKey, boolean>>;
 type All = Record<string, Record<string, Record<string, InvoiceChecks>>>;
 
