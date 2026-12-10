@@ -74,8 +74,8 @@ export function PackagingExceptionsPanel({ days, onChanged }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const trucks = useMemo(() => {
-    const gmCodes = loadGmCodeList();
     if (!isOpen) return [];
+    const gmCodes = loadGmCodeList();
     const partCapacities = Object.fromEntries(parts.map((p) => [p.code, p.fillRule.piecesPerFullTrailer]));
     return days.map((d) => {
       if (d.orders.length === 0 || gmCodes.length === 0) return { day: d, list: [] as TruckRef[] };

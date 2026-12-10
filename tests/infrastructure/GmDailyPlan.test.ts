@@ -385,3 +385,36 @@ describe('Excepción de empaque: lo no enviado pasa a pendiente', () => {
     expect(next.map((o) => o.pieces)).toEqual([140]);
   });
 });
+
+describe('Excepción de empaque: índice de camión con varias órdenes de la misma parte', () => {
+  const gmCodes = [
+    { easCode: '1', partCode: '26456296', lizhongCode: 'L', destinationKey: 'GM SAN LUIS P', realDestination: 'SAN LUIS POTOSI', piecesPerTrailer: 1400 },
+  ];
+  const order = { partCode: '26456296', destinationName: 'SAN LUIS POTOSI', destinationId: 'slp', pieces: 1400 };
+
+  it('dos órdenes de 1,400: la excepción del camión 2 solo toca el segundo camión', () => {
+    const { rows } = buildGmDailyPlanRows({
+      orders: [order, order],
+      gmCodes,
+      deliveryDate: '2026-12-09',
+      counters: { GMS: 1, GMP: 1, GMM: 1, GMU: 1 },
+      exceptions: [
+        { date: '2026-12-09', partCode: '26456296', gmDestination: 'GM SAN LUIS P', truckIndex: 1, splits: [{ pallets: 42, piecesPerPallet: 30 }] },
+      ],
+    });
+    expect(rows.map((r) => r.pieces)).toEqual([1400, 1260]);
+  });
+
+  it('una orden de 2,800 y otra de 1,400: el camión 3 es el de la segunda orden', () => {
+    const { rows } = buildGmDailyPlanRows({
+      orders: [{ ...order, pieces: 2800 }, order],
+      gmCodes,
+      deliveryDate: '2026-12-09',
+      counters: { GMS: 1, GMP: 1, GMM: 1, GMU: 1 },
+      exceptions: [
+        { date: '2026-12-09', partCode: '26456296', gmDestination: 'GM SAN LUIS P', truckIndex: 2, splits: [{ pallets: 42, piecesPerPallet: 30 }] },
+      ],
+    });
+    expect(rows.map((r) => r.pieces)).toEqual([1400, 1400, 1260]);
+  });
+});

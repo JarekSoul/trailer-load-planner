@@ -33,4 +33,11 @@ describe('Etiquetas / CI con excepción de empaque', () => {
     expect(t.stdOf(doc.lines[0]!)).toBe(25);
     expect(t.palletsOf(doc.lines[0]!)).toBe(56);
   });
+
+  it('si el empaque de la excepción no cubre todas las piezas del renglón unido, el STD no es el de la excepción', () => {
+    const doc = mk({ pieces: 2660, pallets: 98, packaging: [{ pallets: 42, piecesPerPallet: 30 }] });
+    const t = makeTagValues(doc, new Date('2026-12-09'), { labelSpecs: [spec] });
+    expect(t.stdOf(doc.lines[0]!)).toBe(25);
+    expect(t.palletsOf(doc.lines[0]!)).toBe(98);
+  });
 });

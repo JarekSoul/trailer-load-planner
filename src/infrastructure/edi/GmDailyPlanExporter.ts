@@ -158,6 +158,8 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
   const sharedGroupInvoice = new Map<string, string>();
   const sharedGroupHasTrailer = new Set<string>();
   const rows: GmDailyPlanRow[] = [];
+  // Camión de cada parte+destino a lo largo de todas las órdenes (así lo cuenta también el panel de excepciones)
+  const truckCount = new Map<string, number>();
 
   for (const { order, dest, codeEntry, capacity } of enriched) {
     // Split into full-truck chunks when capacity > 0 and pieces > capacity
@@ -208,7 +210,10 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
         }
       }
 
-      const ex = findPackagingException(exceptions, deliveryDate, order.partCode, dest.gmCode, chunkIdx);
+      const truckKey = `${order.partCode.trim().toUpperCase()}|${dest.gmCode.trim().toUpperCase()}`;
+      const truckIndex = truckCount.get(truckKey) ?? 0;
+      truckCount.set(truckKey, truckIndex + 1);
+      const ex = findPackagingException(exceptions, deliveryDate, order.partCode, dest.gmCode, truckIndex);
       rows.push({
         sn: rows.length + 1,
         customer: dest.customerName,

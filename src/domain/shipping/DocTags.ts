@@ -6,6 +6,7 @@
 
 import type { PackingListDoc, PackingListLine } from './PackingList';
 import { plDescription, shownPiecesPerPallet } from './PackingList';
+import { splitsPieces } from './PackagingException';
 import { invoiceDigits } from './DocFileNames';
 import { findGmLabelSpec, type GmLabelSpec } from './GmLabelSpec';
 import { rulePiecesPerPallet } from './GmShippingRules';
@@ -285,7 +286,7 @@ export function makeTagValues(doc: PackingListDoc, generatedAt: Date, opts: TagF
    */
   const stdOf = (l: PackingListLine): number | null =>
     // Excepción de empaque con un solo renglón: ese es el Package STD del camión
-    (l.packaging?.length === 1 ? l.packaging[0]!.piecesPerPallet : null) ??
+    (l.packaging?.length === 1 && splitsPieces(l.packaging) === l.pieces ? l.packaging[0]!.piecesPerPallet : null) ??
     rulePiecesPerPallet(l.partCode, destOf(l)) ??
     specFor(l)?.packageStd ??
     (l.piecesPerPallet !== null ? round2(l.piecesPerPallet) : null);

@@ -73,6 +73,10 @@ export function DayDetail({
     return new Map(plan.days.map((d) => [d, dayDownloadStatus(st, d)]));
   }, [plan, downloaded]);
   const dayStatus = statusByDay.get(day) ?? null;
+  const packagingDays = useMemo(
+    () => [{ iso: ymdToIso(day), label, orders: weeklyDayToOrders(plan, day) }],
+    [day, label, plan],
+  );
 
   /** Días (pendiente destino en "Mover a…"); el chip quita el día de su propio pendiente. */
   const menuDays: MenuDay[] = useMemo(() => plan.days.map((d) => ({ day: d, label: dayLabel(d) })), [plan.days]);
@@ -341,7 +345,7 @@ export function DayDetail({
         )}
       </div>
 
-      <PackagingExceptionsPanel days={[{ iso: ymdToIso(day), label, orders: weeklyDayToOrders(plan, day) }]} />
+      <PackagingExceptionsPanel days={packagingDays} />
 
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">

@@ -34,6 +34,7 @@ describe('PackagingException (dominio)', () => {
     expect(validateSplits([{ pallets: 0, piecesPerPallet: 30 }])).not.toBeNull();
     expect(validateSplits([{ pallets: 4.5, piecesPerPallet: 30 }])).not.toBeNull();
     expect(validateSplits([{ pallets: 4, piecesPerPallet: 0 }])).not.toBeNull();
+    expect(validateSplits([{ pallets: 4, piecesPerPallet: 27.5 }])).not.toBeNull();
     expect(validateSplits([{ pallets: 42, piecesPerPallet: 30 }])).toBeNull();
   });
 

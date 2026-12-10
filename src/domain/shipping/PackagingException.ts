@@ -39,7 +39,7 @@ export function validateSplits(splits: PackagingSplit[]): string | null {
   if (splits.length === 0) return 'Agrega al menos un renglón de empaque.';
   for (const s of splits) {
     if (!Number.isInteger(s.pallets) || s.pallets <= 0) return 'Las tarimas deben ser un número entero mayor a 0.';
-    if (!Number.isFinite(s.piecesPerPallet) || s.piecesPerPallet <= 0) return 'Las piezas por tarima deben ser mayores a 0.';
+    if (!Number.isInteger(s.piecesPerPallet) || s.piecesPerPallet <= 0) return 'Las piezas por tarima deben ser un número entero mayor a 0.';
   }
   return null;
 }

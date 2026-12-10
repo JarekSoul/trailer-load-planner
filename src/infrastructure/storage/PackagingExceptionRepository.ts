@@ -20,7 +20,9 @@ function loadAll(): PackagingException[] {
   try {
     const raw = safeGetItem(STORAGE_KEY);
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed) ? (parsed as PackagingException[]).filter((e) => e && Array.isArray(e.splits)) : [];
+    return Array.isArray(parsed)
+      ? (parsed as PackagingException[]).filter((e) => e && Array.isArray(e.splits) && validateSplits(e.splits) === null)
+      : [];
   } catch {
     return [];
   }
