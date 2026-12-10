@@ -3,7 +3,8 @@
  *
  * Fechas internas en YYYYMMDD (Ymd). La llave de semana es el lunes en ISO
  * YYYY-MM-DD. Los días de una semana a planear son lunes a sábado; el domingo
- * no se planea y su demanda se suma al lunes siguiente.
+ * no se planea y su demanda se suma al lunes siguiente, salvo que se agregue el
+ * domingo a la semana (`weekWithSunday`): entonces su demanda se queda en él.
  */
 
 import type { EdiOrder } from '../shipping/EdiOrder';
@@ -19,6 +20,11 @@ function toYmd(d: Date): Ymd {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}${m}${day}`;
+}
+
+/** Lunes de la semana siguiente a la que tiene estos días. */
+export function nextMondayOf(days: Ymd[]): Ymd {
+  return addDays(days[0]!, 7);
 }
 
 function addDays(ymd: Ymd, days: number): Ymd {
@@ -53,6 +59,19 @@ export function planningWeek(today: Ymd): { weekKey: string; days: Ymd[] } {
   return { weekKey, days };
 }
 
+/** La semana con su domingo (lunes + 6) al final; si ya lo tiene, regresa lo mismo. */
+export function weekWithSunday(days: Ymd[]): Ymd[] {
+  const monday = days[0];
+  if (monday === undefined) return days;
+  const sunday = addDays(monday, 6);
+  return days.includes(sunday) ? days : [...days, sunday];
+}
+
+/** El domingo anterior al lunes de la semana (el que normalmente se suma a ese lunes). */
+export function previousSunday(days: Ymd[]): Ymd | null {
+  return days[0] === undefined ? null : addDays(days[0], -1);
+}
+
 /** Llave de la semana (lunes ISO) que contiene el día; el domingo cuenta en la semana del lunes anterior. */
 export function weekKeyOf(day: Ymd): string {
   const dow = toDate(day).getDay();
@@ -62,12 +81,14 @@ export function weekKeyOf(day: Ymd): string {
 
 /**
  * Dobla la demanda cruda por fecha en los días de la semana: el domingo
- * anterior a days[0] se suma al lunes; fechas fuera de [domingo, último día]
- * se ignoran. Agrupa por parte + destino. Regresa una entrada por cada día.
+ * anterior a days[0] se suma al lunes (salvo `foldPrevSunday: false`, cuando ese
+ * domingo ya se planeó en la semana anterior); fechas fuera de [domingo, último
+ * día] se ignoran. Agrupa por parte + destino. Regresa una entrada por cada día.
  */
 export function foldWeekDemand(
   demandByDate: Record<string, EdiOrder[]>,
   days: Ymd[],
+  opts: { foldPrevSunday?: boolean } = {},
 ): Record<Ymd, EdiOrder[]> {
   const monday = days[0];
   if (monday === undefined) return {};
@@ -76,7 +97,7 @@ export function foldWeekDemand(
 
   const target = new Map<string, Ymd>();
   for (const d of days) target.set(d, d);
-  target.set(addDays(monday, -1), monday);
+  if (opts.foldPrevSunday !== false) target.set(addDays(monday, -1), monday);
 
   for (const [date, orders] of Object.entries(demandByDate)) {
     const day = target.get(date);

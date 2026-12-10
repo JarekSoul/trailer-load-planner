@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { foldWeekDemand } from '@domain/weekly/WeekCalendar';
+import { foldDemandForWeek } from '@presentation/stores/weekly/weeklyModel';
 import { surplusPartsFor, weekDemandItems } from '@domain/weekly/WeeklyPlanModel';
 import { resolveGmDestination } from '@domain/shipping/GmCodes';
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
@@ -52,7 +52,7 @@ export function useDailyPlanDerived({ gmHistoryVersion, weeklyPlanVersion, gmTod
     void weeklyPlanVersion;
     const weekly = loadWeeklyPlanFor(gmTodayYmd, gmTodayYmd);
     if (!weekly || Object.keys(ediDemandByDate).length === 0) return [];
-    const items = weekDemandItems(foldWeekDemand(ediDemandByDate, weekly.days));
+    const items = weekDemandItems(foldDemandForWeek(ediDemandByDate, weekly.days));
     return surplusPartsFor(weekly, items, gmTodayYmd);
   }, [gmHistoryVersion, weeklyPlanVersion, gmTodayYmd, ediDemandByDate]);
 

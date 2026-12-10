@@ -40,3 +40,28 @@ describe('WeekCalendar', () => {
     expect(Object.values(r).flat().reduce((s, x) => s + x.pieces, 0)).toBe(150);
   });
 });
+
+describe('Domingo opcional en la semana', () => {
+  const SUN = '20261206';
+  const WEEK7 = [...planningWeek('20261202').days, SUN];
+
+  test('weekWithSunday agrega el domingo (lunes + 6) una sola vez', async () => {
+    const { weekWithSunday } = await import('@domain/weekly/WeekCalendar');
+    expect(weekWithSunday(planningWeek('20261202').days)).toEqual(WEEK7);
+    expect(weekWithSunday(WEEK7)).toEqual(WEEK7);
+  });
+
+  test('con domingo en la semana, su demanda se queda en el domingo y no se pasa al lunes siguiente', () => {
+    const folded = foldWeekDemand({ [SUN]: [o('P1', 'GM SILAO', 100)], '20261207': [o('P1', 'GM SILAO', 50)] }, WEEK7);
+    expect(folded[SUN]!.map((x) => x.pieces)).toEqual([100]);
+    // la semana siguiente: su lunes ya no recibe el domingo anterior si ese domingo se planeó
+    const next = planningWeek('20261207').days;
+    expect(foldWeekDemand({ [SUN]: [o('P1', 'GM SILAO', 100)], '20261207': [o('P1', 'GM SILAO', 50)] }, next, { foldPrevSunday: false })['20261207']!.map((x) => x.pieces)).toEqual([50]);
+  });
+
+  test('sin domingo en la semana todo sigue igual: el domingo anterior se suma al lunes', () => {
+    const next = planningWeek('20261207').days;
+    const folded = foldWeekDemand({ [SUN]: [o('P1', 'GM SILAO', 100)], '20261207': [o('P1', 'GM SILAO', 50)] }, next);
+    expect(folded['20261207']!.map((x) => x.pieces)).toEqual([150]);
+  });
+});

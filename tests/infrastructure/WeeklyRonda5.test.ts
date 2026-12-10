@@ -170,3 +170,26 @@ describe('descarga', () => {
     );
   });
 });
+
+describe('Domingo opcional: agregar y quitar', () => {
+  const SUN = '20261206';
+  it('agregar el domingo suma un día al final y es idempotente', async () => {
+    const { addSundayToPlan } = await import('@domain/weekly/WeeklyPlanModel');
+    const p = addSundayToPlan(plan0());
+    expect(p.days).toEqual([...DAYS, SUN]);
+    expect(addSundayToPlan(p)).toBe(p);
+    expect(plan0().days).toHaveLength(6); // el original no se toca
+  });
+
+  it('quitar el domingo solo se puede si no tiene camiones ni movimientos', async () => {
+    const { addSundayToPlan, removeSundayFromPlan, canRemoveSunday } = await import('@domain/weekly/WeeklyPlanModel');
+    const p = addSundayToPlan(plan0());
+    expect(canRemoveSunday(p)).toBeNull();
+    expect(removeSundayFromPlan(p).days).toEqual(DAYS);
+    const withTruck = { ...p, trucks: [truck('t1', SUN, 'SAN_LUIS_POTOSI')] };
+    expect(canRemoveSunday(withTruck)).toMatch(/camiones/);
+    expect(removeSundayFromPlan(withTruck)).toBe(withTruck);
+    const withMove = { ...p, moves: [{ id: 'm1', partCode: 'P', gmDestination: 'GM', pieces: 5, fromDay: MON, toDay: SUN, dueDay: MON }] };
+    expect(canRemoveSunday(withMove)).toMatch(/movimientos/);
+  });
+});

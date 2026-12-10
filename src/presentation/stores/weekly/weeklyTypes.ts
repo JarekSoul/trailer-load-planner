@@ -54,6 +54,9 @@ export interface WeeklyPlanState {
   init: (today?: Ymd) => void;
   syncDemand: (demandByDate: Record<string, EdiOrder[]>) => void;
   setTruckCount: (day: Ymd, routeKey: string, n: number) => void;
+  /** Domingo opcional: carga extraordinaria en domingo (su demanda se queda en él). */
+  addSunday: () => void;
+  removeSunday: () => void;
   refill: (day: Ymd, routeKey: string) => void;
   fillTruck: (truckId: string, target: 1 | 0.5, allowExtra: boolean) => FillResult;
   /**

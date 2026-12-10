@@ -27,6 +27,7 @@ export type AuditActionType =
   | 'DOCS_GENERATED'
   // Planeador semanal
   | 'TRUCK_COUNT_CHANGED'
+  | 'WEEK_DAYS_CHANGED'
   | 'ROUTE_REFILLED'
   | 'TRUCK_FILLED'
   | 'LOAD_MOVED'

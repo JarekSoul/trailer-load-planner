@@ -45,7 +45,7 @@ export function WeeklyPlannerPage({ onNotify }: WeeklyPlannerPageProps) {
   const lastMessage = useWeeklyPlanStore((s) => s.lastMessage);
   const canUndo = useWeeklyPlanStore((s) => s.history.length > 0);
   const canRedo = useWeeklyPlanStore((s) => s.future.length > 0);
-  const { init, syncDemand, setTruckCount, undo, redo, setView, selectDay, setPlanDay, goToWeek } =
+  const { init, syncDemand, setTruckCount, addSunday, removeSunday, undo, redo, setView, selectDay, setPlanDay, goToWeek } =
     useWeeklyPlanStore.getState();
 
   // Ningún día ni semana es de solo lectura (Ronda 4c): todo se edita y se deshace.
@@ -97,6 +97,8 @@ export function WeeklyPlannerPage({ onNotify }: WeeklyPlannerPageProps) {
           ? planViewDay({ today, plan, planDay })
           : selectedDay;
 
+  const hasSunday = plan.days.length > 6;
+
   const iconBtn =
     'inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40';
 
@@ -144,6 +146,18 @@ export function WeeklyPlannerPage({ onNotify }: WeeklyPlannerPageProps) {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={hasSunday ? removeSunday : addSunday}
+              className={iconBtn}
+              title={
+                hasSunday
+                  ? 'Quita el domingo de esta semana (solo si no tiene camiones ni movimientos)'
+                  : 'Carga extraordinaria en domingo: agrega el domingo como 7º día de esta semana'
+              }
+            >
+              {hasSunday ? 'Quitar domingo' : 'Agregar domingo'}
+            </button>
             <button type="button" onClick={undo} disabled={!canUndo} className={iconBtn} title="Deshacer">
               <Undo2 className="h-4 w-4" />
               Deshacer

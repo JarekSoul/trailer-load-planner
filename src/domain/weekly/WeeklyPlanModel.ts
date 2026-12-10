@@ -17,7 +17,7 @@
 import type { EdiOrder } from '../shipping/EdiOrder';
 import { resolveGmDestination } from '../shipping/GmCodes';
 import { getShippingRule, isLooseLoad, partOverride, rulePiecesPerPallet } from '../shipping/GmShippingRules';
-import type { Ymd } from './WeekCalendar';
+import { weekWithSunday, type Ymd } from './WeekCalendar';
 
 export interface WeeklyLine {
   id: string;
@@ -96,6 +96,27 @@ const routeOf = (gmDestination: string): string => resolveGmDestination(gmDestin
 
 export function emptyPlan(weekKey: string, days: Ymd[]): WeeklyPlan {
   return { version: 1, weekKey, days: [...days], trucks: [], moves: [] };
+}
+
+/** Agrega el domingo (lunes + 6) a la semana: carga extraordinaria en domingo. */
+export function addSundayToPlan(plan: WeeklyPlan): WeeklyPlan {
+  const days = weekWithSunday(plan.days);
+  return days === plan.days ? plan : { ...plan, days };
+}
+
+/** null si se puede quitar el domingo; si no, el motivo. */
+export function canRemoveSunday(plan: WeeklyPlan): string | null {
+  if (plan.days.length < 7) return null;
+  const sunday = plan.days[6]!;
+  if (plan.trucks.some((t) => t.day === sunday)) return 'El domingo tiene camiones: quítalos primero.';
+  if (plan.moves.some((m) => m.fromDay === sunday || m.toDay === sunday)) return 'El domingo tiene movimientos de carga: regrésalos primero.';
+  return null;
+}
+
+/** Quita el domingo si está vacío; si no, regresa el mismo plan. */
+export function removeSundayFromPlan(plan: WeeklyPlan): WeeklyPlan {
+  if (plan.days.length < 7 || canRemoveSunday(plan) !== null) return plan;
+  return { ...plan, days: plan.days.slice(0, 6) };
 }
 
 /** Demanda de la semana por parte + destino GM + día (dueDay = día del EDI doblado). */

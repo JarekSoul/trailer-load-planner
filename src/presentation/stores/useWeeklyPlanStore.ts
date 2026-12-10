@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import { addPieceToTruck as addPieceToTruckPure, addTruck, fillTruck as fillTruckPure, fillTruckWithPart as fillTruckWithPartPure, refillDay, removeTrucks, setTruckCount as setTruckCountPure } from '@domain/weekly/WeeklyPlanFill';
-import { emptyPlan, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
+import { addSundayToPlan, canRemoveSunday, emptyPlan, removeSundayFromPlan, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
 import { isLooseLoad } from '@domain/shipping/GmShippingRules';
 import { movePallets, sourceBlock, type MoveSource, type MoveTarget } from '@domain/weekly/WeeklyPlanMoves';
-import { nextShippingDay, planningToday, planningWeek, type Ymd } from '@domain/weekly/WeekCalendar';
+import { nextMondayOf, nextShippingDay, planningToday, planningWeek, weekKeyOf, type Ymd } from '@domain/weekly/WeekCalendar';
 import { todayYYYYMMDD } from '@domain/shipping/EdiPlanning';
 import { createDebouncedWriter, downloadedDays, isHydrating, loadWeeklyPlan, recordChange, registerRehydrator, saveWeeklyPlan, WEEKLY_UI_KEY, WEEKLY_UI_VERSION, writeVersioned, type AuditActionType, type ChangeInput, type DownloadedDay } from '@presentation/gateway';
 import { dayLabel, looseNoFillText, routeLabel } from '@presentation/components/weekly/weekLabels';
@@ -81,6 +81,23 @@ export const useWeeklyPlanStore = create<WeeklyPlanState>((set, get) => {
    * mismo; si no, el tablero (si está ligado a un día que cambió) se pone al día. true si el
    * tablero también cambió.
    */
+  /** Si la semana siguiente ya tiene camiones/movimientos en su lunes, mover el domingo causaría doble conteo. */
+  const nextWeekMondayBusy = (plan: WeeklyPlan): string | null => {
+    const monday = nextMondayOf(plan.days);
+    const nextPlan = loadWeeklyPlan(weekKeyOf(monday));
+    if (!nextPlan) return null;
+    const busy = nextPlan.trucks.some((t) => t.day === monday) || nextPlan.moves.some((m) => m.fromDay === monday || m.toDay === monday);
+    return busy
+      ? 'El lunes de la semana siguiente ya tiene camiones o movimientos: quítalos antes de cambiar el domingo (su demanda cambiaría).'
+      : null;
+  };
+
+  /** Deshacer/rehacer un cambio de domingo cambia qué demanda cae en cada día: se recalcula. */
+  const refreshItemsIfDaysChanged = (before: WeeklyPlan, after: WeeklyPlan): void => {
+    if (before.days.length === after.days.length) return;
+    set({ items: itemsFor(usePlanStore.getState().ediDemandByDate, after.days), downloaded: downloadedDays(after.days) });
+  };
+
   const afterUndoRedo = (op: 'undo' | 'redo', before: WeeklyPlan, after: WeeklyPlan, tag: string | undefined): boolean => {
     if (isSyncing()) return false;
     if (tag && syncHooks.partner?.('weekly', op, tag)) return true;
@@ -133,6 +150,39 @@ export const useWeeklyPlanStore = create<WeeklyPlanState>((set, get) => {
 
     syncDemand: (demandByDate) => {
       set({ items: itemsFor(demandByDate, get().plan.days) });
+    },
+
+    addSunday: () => {
+      const { plan } = get();
+      const next = addSundayToPlan(plan);
+      if (next === plan) return;
+      const busy = nextWeekMondayBusy(plan);
+      if (busy) {
+        set({ lastMessage: busy });
+        return;
+      }
+      commit(next);
+      set({ items: itemsFor(usePlanStore.getState().ediDemandByDate, next.days), downloaded: downloadedDays(next.days) });
+      log({ action: 'WEEK_DAYS_CHANGED', summary: `Se agregó el domingo ${dayLabel(next.days[6]!)} a la semana`, day: next.days[6] });
+    },
+
+    removeSunday: () => {
+      const { plan } = get();
+      const why = canRemoveSunday(plan);
+      if (why) {
+        set({ lastMessage: why });
+        return;
+      }
+      const busy = nextWeekMondayBusy(plan);
+      if (busy) {
+        set({ lastMessage: busy });
+        return;
+      }
+      const next = removeSundayFromPlan(plan);
+      if (next === plan) return;
+      commit(next);
+      set({ items: itemsFor(usePlanStore.getState().ediDemandByDate, next.days), downloaded: downloadedDays(next.days) });
+      log({ action: 'WEEK_DAYS_CHANGED', summary: `Se quitó el domingo ${dayLabel(plan.days[6]!)} de la semana`, day: plan.days[6] });
     },
 
     setTruckCount: (day, routeKey, n) => {
@@ -305,6 +355,7 @@ export const useWeeklyPlanStore = create<WeeklyPlanState>((set, get) => {
       const prev = stripTag(top);
       saveWeeklyPlan(prev);
       set({ plan: prev, history: history.slice(0, -1), future: [withTag(structuredClone(plan), top.syncTag), ...future] });
+      refreshItemsIfDaysChanged(plan, prev);
       const both = afterUndoRedo('undo', plan, prev, top.syncTag);
       log({ action: 'UNDO', summary: `Deshacer en el planeador${both ? ' (también en Plan del día)' : ''}` });
     },
@@ -316,6 +367,7 @@ export const useWeeklyPlanStore = create<WeeklyPlanState>((set, get) => {
       const next = stripTag(top);
       saveWeeklyPlan(next);
       set({ plan: next, history: pushHistory(history, plan, top.syncTag), future: future.slice(1) });
+      refreshItemsIfDaysChanged(plan, next);
       const both = afterUndoRedo('redo', plan, next, top.syncTag);
       log({ action: 'REDO', summary: `Rehacer en el planeador${both ? ' (también en Plan del día)' : ''}` });
     },

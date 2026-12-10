@@ -10,7 +10,8 @@
  * - Ningún día se bloquea (Ronda 4c): días pasados, hoy y descargados se editan en ambos lados.
  */
 import { boardFromWeekly, boardRouteConflicts, boardSignature, weeklyDaySignature, weeklyFromBoard, type WeeklyFromBoardResult } from '@domain/weekly/WeeklyBoardSync';
-import { foldWeekDemand, type Ymd } from '@domain/weekly/WeekCalendar';
+import { type Ymd } from '@domain/weekly/WeekCalendar';
+import { foldDemandForWeek } from '@presentation/stores/weekly/weeklyModel';
 import { weekDemandItems, type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
 import { dayLabel } from '../components/weekly/weekLabels';
 import { useCatalogStore } from './useCatalogStore';
@@ -24,7 +25,7 @@ const catalog = () => {
 };
 
 /** Demanda de la semana con el EDI actual. */
-const itemsFor = (days: Ymd[]): DemandItem[] => weekDemandItems(foldWeekDemand(usePlanStore.getState().ediDemandByDate, days));
+const itemsFor = (days: Ymd[]): DemandItem[] => weekDemandItems(foldDemandForWeek(usePlanStore.getState().ediDemandByDate, days));
 
 /** Estado del planeador con la semana que contiene `day` (lo inicializa si nadie lo ha abierto). */
 function weeklyStateFor(day: Ymd) {

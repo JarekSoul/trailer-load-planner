@@ -1,8 +1,8 @@
-import { foldWeekDemand, nextShippingDay, planningToday, planningWeek, type Ymd } from '@domain/weekly/WeekCalendar';
+import { foldWeekDemand, nextShippingDay, planningToday, planningWeek, previousSunday, weekKeyOf, type Ymd } from '@domain/weekly/WeekCalendar';
 import { weekDemandItems, type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { todayYYYYMMDD } from '@domain/shipping/EdiPlanning';
-import { changedSinceDownload, readVersioned, WEEKLY_UI_KEY, WEEKLY_UI_VERSION, weeklyDayToOrders } from '@presentation/gateway';
+import { changedSinceDownload, loadWeeklyPlan, readVersioned, WEEKLY_UI_KEY, WEEKLY_UI_VERSION, weeklyDayToOrders } from '@presentation/gateway';
 import { stripTag, withTag, type Tagged } from '@presentation/stores/syncHooks';
 import { MAX_HISTORY, WeeklyView, WeeklyPlanState } from '@presentation/stores/weekly/weeklyTypes';
 
@@ -11,8 +11,18 @@ export function pushHistory(history: Tagged<WeeklyPlan>[], current: WeeklyPlan, 
   return next.length > MAX_HISTORY ? next.slice(next.length - MAX_HISTORY) : next;
 }
 
+/**
+ * Demanda del EDI doblada en los días de la semana. El domingo anterior se suma al lunes, salvo que la
+ * semana anterior ya lo tenga como día planeable (entonces esa demanda vive en ese domingo).
+ */
+export function foldDemandForWeek(demandByDate: Record<string, EdiOrder[]>, days: Ymd[]): Record<Ymd, EdiOrder[]> {
+  const prev = previousSunday(days);
+  const prevPlanned = prev !== null && (loadWeeklyPlan(weekKeyOf(prev))?.days.includes(prev) ?? false);
+  return foldWeekDemand(demandByDate, days, { foldPrevSunday: !prevPlanned });
+}
+
 export const itemsFor = (demandByDate: Record<string, EdiOrder[]>, days: Ymd[]): DemandItem[] =>
-  weekDemandItems(foldWeekDemand(demandByDate, days));
+  weekDemandItems(foldDemandForWeek(demandByDate, days));
 
 /**
  * Etiqueta informativa del día: cuándo se descargó su plan y si el plan cambió después
