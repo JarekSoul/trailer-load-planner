@@ -298,3 +298,4 @@ export {
   type GmLabelSpec,
 } from './edi/GmLabelSpecs';
 export { loadTrailerInfo, saveTrailerInfo, type TrailerInfo } from './storage/TrailerInfoRepository';
+export { loadPackagingExceptions, removePackagingException, savePackagingException } from './storage/PackagingExceptionRepository';

@@ -6,9 +6,10 @@ import { moveWarnings, otherDaysLoaded, otherDaysPending, quantityOptions, sourc
 import { normPart, pendingPartsFor, removedDemand, routeDayStatus, truckOccupancy, truckPallets, type DemandItem, type WeeklyPlan } from '@domain/weekly/WeeklyPlanModel';
 import { routeCatalogParts, routePartChoices } from '@domain/weekly/WeeklyPartChoices';
 import { type Ymd } from '@domain/weekly/WeekCalendar';
-import { loadGmCodeList, loadGmLabelSpecs, weeklyDayToOrders, type DownloadedDay } from '@presentation/gateway';
+import { loadGmCodeList, loadGmLabelSpecs, weeklyDayToOrders, ymdToIso, type DownloadedDay } from '@presentation/gateway';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { dayDownloadStatus, useWeeklyPlanStore } from '@presentation/stores/useWeeklyPlanStore';
+import { PackagingExceptionsPanel } from '@presentation/features/packaging/PackagingExceptionsPanel';
 import { AddPieceDialog, type AddPieceTruckOption } from './AddPieceDialog';
 import { ConfirmDialog } from './ConfirmDialog';
 import { DayStrip, type MenuDay, type MenuTruck } from './DayStrip';
@@ -339,6 +340,8 @@ export function DayDetail({
           />
         )}
       </div>
+
+      <PackagingExceptionsPanel days={[{ iso: ymdToIso(day), label, orders: weeklyDayToOrders(plan, day) }]} />
 
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start">

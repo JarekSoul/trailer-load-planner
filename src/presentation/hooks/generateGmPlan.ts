@@ -2,7 +2,7 @@ import type { PartNumber } from '@domain/entities';
 import { type EdiOrder } from '@domain/shipping/EdiOrder';
 import { type GmCodeEntry } from '@domain/shipping/GmCodes';
 import { type GmDailyPlanRow } from '@domain/shipping/GmDailyPlanRow';
-import { exportGmDailyPlanWorkbookBlob, getSavedGmPlan, loadAuditLog, loadGmPlanHistory, resolveStartCounters, recordChange, saveDownloadedGmPlan, takeSnapshot, type AuditLogEntry, type ChangeOrigin, type GmInvoiceCounters } from '@presentation/gateway';
+import { exportGmDailyPlanWorkbookBlob, getSavedGmPlan, loadAuditLog, loadGmPlanHistory, loadPackagingExceptions, resolveStartCounters, recordChange, saveDownloadedGmPlan, takeSnapshot, type AuditLogEntry, type ChangeOrigin, type GmInvoiceCounters } from '@presentation/gateway';
 
 export interface GenerateGmPlanInput {
   /** Fecha de entrega "YYYY-MM-DD" */
@@ -56,6 +56,7 @@ export async function generateAndSaveGmPlan(input: GenerateGmPlanInput): Promise
     deliveryDate: iso,
     counters: startCounters,
     partCapacities,
+    exceptions: loadPackagingExceptions(iso),
   });
 
   // Descargar = documentos de ESA fecha: se guarda bajo `iso` (no "hoy"). Volver a descargar la misma

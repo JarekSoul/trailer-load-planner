@@ -159,3 +159,36 @@ describe('buildAsn — pesos y tarimas como el CI', () => {
     expect(r.rows[0]![6]).toBe('400.4-KG');
   });
 });
+
+describe('Excepción de empaque en el ASN', () => {
+  const slpSpec = {
+    destination: 'SAN LUIS POTOSI', gmCode: 'GM SAN LUIS P', truckGroupKey: 'SAN_LUIS_POTOSI',
+    partCode: '26456296', values: {}, poNumber: '3NZ2002P', packageStd: 25,
+  } as GmLabelSpec;
+  const slpLine = (extra: Record<string, unknown>) => ({
+    gmDestination: 'GM SAN LUIS P', partCode: '26456296', easCode: '', lizhongCode: '', pieces: 1400, pallets: 56,
+    piecesPerPallet: 25, netKg: 2000, grossKg: 2300, unitPrice: null, amount: null, ...extra,
+  });
+  const slpDoc = (l: unknown) =>
+    ({ invoiceNo: 'GMS261209', destinations: ['GM SAN LUIS P'], lines: [l], missingData: [] }) as unknown as PackingListDoc;
+  const iPallets = ASN_HEADERS.indexOf('Number of Package');
+  const iCum = ASN_HEADERS.indexOf('Cumulative Quantity Shipped');
+  const iQty = ASN_HEADERS.indexOf('Despatch Quanity');
+
+  it('sin excepción sigue igual: tarimas por el estándar (56) y acumulado con las piezas planeadas', () => {
+    const r = buildAsn({ ...base(), doc: slpDoc(slpLine({})), labelSpecs: [slpSpec] });
+    expect(r.rows[0]![iPallets]).toBe('56');
+    expect(r.rows[0]![iCum]).toBe(String(284829 + 1400));
+  });
+
+  it('con excepción 42×30: 42 tarimas, 1,260 piezas y el acumulado suma lo realmente enviado', () => {
+    const r = buildAsn({
+      ...base(),
+      doc: slpDoc(slpLine({ pieces: 1260, pallets: 42, piecesPerPallet: 30, packaging: [{ pallets: 42, piecesPerPallet: 30 }] })),
+      labelSpecs: [slpSpec],
+    });
+    expect(r.rows[0]![iPallets]).toBe('42'); // ceil(1260/25) = 51 si ignorara la excepción
+    expect(r.rows[0]![iQty]).toBe('1260');
+    expect(r.rows[0]![iCum]).toBe(String(284829 + 1260));
+  });
+});

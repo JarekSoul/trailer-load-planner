@@ -20,6 +20,7 @@
 import type { GmDailyPlanRow } from './GmDailyPlanRow';
 import { findGmCodeEntry, resolveGmDestination, unitPriceFor, type GmCodeEntry } from './GmCodes';
 import { rulePiecesPerPallet } from './GmShippingRules';
+import { splitsPallets, type PackagingSplit } from './PackagingException';
 
 export interface SummaryLine {
   partCode: string;
@@ -37,6 +38,8 @@ export interface SummaryLine {
   grossKg: number | null;
   invoiceNo: string;
   trailerQty: number;
+  /** Excepción de empaque del renglón (tarimas reales) */
+  packaging?: PackagingSplit[];
 }
 
 export interface SummaryTotals {
@@ -185,7 +188,9 @@ export function buildGmDailySummary(input: DailySummaryInput): DailySummary {
     const unitPrice = unitPriceFor(gmCodes, r.partCode, r.gmDestination) ?? null;
     const netPerPallet = pickWithFallback(entry, samePart, (e) => e.netKgPerPallet) ?? null;
     const grossPerPallet = pickWithFallback(entry, samePart, (e) => e.grossKgPerPallet) ?? null;
-    const pallets = ppp ? Math.ceil(r.pieces / ppp) : null;
+    // Excepción de empaque: las tarimas son las reales; los kilos netos siguen a las piezas (con el estándar).
+    const realPallets = r.packaging?.length ? splitsPallets(r.packaging) : null;
+    const pallets = realPallets ?? (ppp ? Math.ceil(r.pieces / ppp) : null);
     const netKg = ppp && netPerPallet !== null ? round2(netPerPallet * (r.pieces / ppp)) : null;
     const grossKg =
       netKg !== null && pallets !== null && grossPerPallet !== null && netPerPallet !== null
@@ -197,7 +202,7 @@ export function buildGmDailySummary(input: DailySummaryInput): DailySummary {
       lizhongCode: r.lizhongCode || entry?.lizhongCode || '',
       description: entry?.description ?? '',
       pieces: r.pieces,
-      piecesPerPallet: ppp,
+      piecesPerPallet: realPallets !== null ? (r.packaging!.length === 1 ? r.packaging![0]!.piecesPerPallet : round2(r.pieces / realPallets)) : ppp,
       pallets,
       unitPrice,
       netKgPerPallet: netPerPallet,
@@ -207,6 +212,7 @@ export function buildGmDailySummary(input: DailySummaryInput): DailySummary {
       grossKg,
       invoiceNo: r.invoiceNo,
       trailerQty: typeof r.trailerQty === 'number' ? r.trailerQty : 0,
+      ...(r.packaging?.length ? { packaging: r.packaging } : {}),
     };
 
     if (

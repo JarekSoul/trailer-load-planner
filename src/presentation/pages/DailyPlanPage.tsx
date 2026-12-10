@@ -17,6 +17,7 @@ import { UnassignedTray } from '@presentation/features/dailyplan/UnassignedTray'
 import { useDailyPlanDerived } from '@presentation/features/dailyplan/useDailyPlanDerived';
 import { AuditLogPanel } from '@presentation/features/dailyplan/AuditLogPanel';
 import { GmPlanPanel } from '@presentation/features/dailyplan/GmPlanPanel';
+import { PackagingExceptionsPanel } from '@presentation/features/packaging/PackagingExceptionsPanel';
 import { OrdersEditor } from '@presentation/features/dailyplan/OrdersEditor';
 import { PlanControlBar } from '@presentation/features/dailyplan/PlanControlBar';
 
@@ -322,6 +323,29 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
   };
 
   /** target: 'today' o el YYYYMMDD de un día próximo (sábado, lunes, mañana…) */
+  /** De dónde salen los pedidos del plan de "hoy" (planeador, tablero o EDI); lo usan la descarga y las excepciones de empaque. */
+  const resolveTodayOrders = () => {
+    const boardOwnsToday =
+      date === gmTodayIso && activeTodayOrders.length > 0 && weeklySourceDay !== gmTodayIso;
+    const useWeeklyToday = weeklyToday !== null && !boardOwnsToday;
+    const orders: EdiOrder[] = useWeeklyToday
+      ? weeklyToday!.orders
+      : date === gmTodayIso && activeTodayOrders.length > 0
+        ? activeTodayOrders
+        : ediTodayOrders;
+    return { boardOwnsToday, useWeeklyToday, orders };
+  };
+
+  // Misma lista mientras nada cambie: el panel de excepciones de empaque no debe recalcular en cada render.
+  const todayPlanOrders = resolveTodayOrders().orders;
+  const packagingDays = useMemo(
+    () => [
+      { iso: gmTodayIso, label: `Hoy · ${dayName(gmTodayIso)}`, orders: todayPlanOrders },
+      ...upcomingState.map((d) => ({ iso: d.iso, label: dayName(d.iso), orders: d.orders })),
+    ],
+    [gmTodayIso, todayPlanOrders, upcomingState],
+  );
+
   const handleGenerateGmPlan = async (target: 'today' | string) => {
     if (gmCodes.length === 0) {
       onNotify('error', 'Primero carga la base de datos "lista de codigos CS PZ LZMX".');
@@ -350,16 +374,10 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
     // "Hoy": si el planeador tiene camiones para hoy (sin descargar), manda el planeador; si no, el
     // tablero si es de hoy, y si el tablero tiene otro día (p. ej. tomado del planeador), el EDI de hoy.
     // Si el tablero de hoy tiene trabajo propio (no es la copia del planeador), se descarga lo que se ve.
-    const boardOwnsToday =
-      date === gmTodayIso && activeTodayOrders.length > 0 && weeklySourceDay !== gmTodayIso;
-    const useWeeklyToday = isToday && weeklyToday !== null && !boardOwnsToday;
-    const sourceOrders: EdiOrder[] = isToday
-      ? useWeeklyToday
-        ? weeklyToday!.orders
-        : date === gmTodayIso && activeTodayOrders.length > 0
-          ? activeTodayOrders
-          : ediTodayOrders
-      : upcoming!.orders;
+    const resolvedToday = resolveTodayOrders();
+    const { boardOwnsToday, orders: todayOrders } = resolvedToday;
+    const useWeeklyToday = isToday && resolvedToday.useWeeklyToday;
+    const sourceOrders: EdiOrder[] = isToday ? todayOrders : upcoming!.orders;
 
     if (sourceOrders.length === 0) {
       onNotify(
@@ -457,6 +475,11 @@ export function DailyPlanPage({ onOpenEdiImport, onNotify }: DailyPlanPageProps)
             return next;
           })
         }
+      />
+
+      <PackagingExceptionsPanel
+        days={packagingDays}
+        onChanged={() => setGmHistoryVersion((v) => v + 1)}
       />
 
       {weeklyTarget && (

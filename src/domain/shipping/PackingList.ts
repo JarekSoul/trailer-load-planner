@@ -8,6 +8,7 @@ import type { GmDailyPlanRow } from './GmDailyPlanRow';
 import type { GmCodeEntry } from './GmCodes';
 import { resolveGmDestination } from './GmCodes';
 import { buildGmDailySummary } from './GmDailySummary';
+import type { PackagingSplit } from './PackagingException';
 
 // ─── Modelo ────────────────────────────────────────────────────────────────────
 
@@ -25,6 +26,8 @@ export interface PackingListLine {
   unitPrice: number | null;
   /** Importe = precio × piezas */
   amount: number | null;
+  /** Excepción de empaque: tarimas y piezas reales de este renglón (manda sobre el estándar). */
+  packaging?: PackagingSplit[];
 }
 
 export interface PackingListDoc {
@@ -91,6 +94,7 @@ export function buildPackingLists(input: BuildPackingListsInput): PackingListDoc
           existing.grossKg !== null && l.grossKg !== null ? round2(existing.grossKg + l.grossKg) : null;
         existing.amount =
           existing.amount !== null && l.amount !== null ? round2(existing.amount + l.amount) : null;
+        if (l.packaging) existing.packaging = [...(existing.packaging ?? []), ...l.packaging];
       } else {
         doc.lines.push({
           gmDestination: dest.gmDestination,
@@ -104,6 +108,7 @@ export function buildPackingLists(input: BuildPackingListsInput): PackingListDoc
           grossKg: l.grossKg,
           unitPrice: l.unitPrice,
           amount: l.amount,
+          ...(l.packaging ? { packaging: l.packaging } : {}),
         });
       }
     }

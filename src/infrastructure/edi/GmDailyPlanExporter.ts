@@ -32,6 +32,7 @@ import {
 } from './GmCodeListAdapter';
 import { safeGetItem, safeRemoveItem, setItemOrThrow } from '../storage/WorkStatePersistence';
 import type { GmDailyPlanRow } from '@domain/shipping/GmDailyPlanRow';
+import { describeSplits, findPackagingException, splitsPieces, type PackagingException } from '@domain/shipping/PackagingException';
 
 export interface GmInvoiceCounters {
   GMS: number;
@@ -50,6 +51,8 @@ export interface GmDailyPlanInput {
   partCapacities?: Record<string, number>;
   /** Optional uploaded template .xlsx/.xlsm buffer to fill in-place from row 3 */
   templateBuffer?: ArrayBuffer;
+  /** Excepciones de empaque de un solo uso (se aplican solo a su fecha y camión). */
+  exceptions?: PackagingException[];
 }
 
 export type { GmDailyPlanRow };
@@ -116,7 +119,7 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
   missingCodes: string[];
   nextCounters: GmInvoiceCounters;
 } {
-  const { orders, gmCodes, deliveryDate, counters, partCapacities } = input;
+  const { orders, gmCodes, deliveryDate, counters, partCapacities, exceptions = [] } = input;
   const missingCodes: string[] = [];
 
   // Enrich orders with destination mapping & GM code entry
@@ -205,6 +208,7 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
         }
       }
 
+      const ex = findPackagingException(exceptions, deliveryDate, order.partCode, dest.gmCode, chunkIdx);
       rows.push({
         sn: rows.length + 1,
         customer: dest.customerName,
@@ -212,17 +216,26 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
         easCode: codeEntry?.easCode ?? '',
         partCode: order.partCode,
         lizhongCode: codeEntry?.lizhongCode ?? '',
-        pieces: chunkPieces,
+        pieces: ex ? splitsPieces(ex.splits) : chunkPieces,
         deliveryDate: formatDeliveryDateDmy(deliveryDate),
         trailerQty,
         gmDestination: dest.gmCode,
         invoiceNo,
         truckGroupKey: `${dest.truckGroupKey}#${chunkIdx}`,
+        ...(ex ? { packaging: ex.splits, plannedPieces: chunkPieces } : {}),
       });
     });
   }
 
   return { rows, missingCodes, nextCounters: workingCounters };
+}
+
+/** Nota de Remark: "Excepción de empaque: 42×30 (plan 1400, faltan 140)" */
+function packagingRemark(r: GmDailyPlanRow): string {
+  const planned = r.plannedPieces ?? r.pieces;
+  const gap = planned - r.pieces;
+  const tail = gap > 0 ? `plan ${planned}, faltan ${gap}` : gap < 0 ? `plan ${planned}, de más ${-gap}` : `plan ${planned}`;
+  return `Excepción de empaque: ${describeSplits(r.packaging ?? [])} (${tail})`;
 }
 
 const TEMPLATE_HEADERS = [
@@ -437,6 +450,7 @@ export async function writeGmDailyPlanRowsToBlob(
     row.getCell(9).value = r.trailerQty === '' ? null : r.trailerQty;
     row.getCell(10).value = r.gmDestination;
     row.getCell(11).value = r.invoiceNo;
+    if (r.packaging?.length) row.getCell(25).value = packagingRemark(r);
   });
 
   mergePlanRuns(ws, rows);

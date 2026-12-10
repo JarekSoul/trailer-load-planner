@@ -1,3 +1,5 @@
+import type { PackagingSplit } from './PackagingException';
+
 /** Un renglón del Plan del Día GM (una parte, un destino, un número de envío). */
 export interface GmDailyPlanRow {
   sn: number;
@@ -12,4 +14,8 @@ export interface GmDailyPlanRow {
   gmDestination: string;
   invoiceNo: string;
   truckGroupKey: string;
+  /** Excepción de empaque de este camión: lo que de verdad se mandó (pieces ya es el real). */
+  packaging?: PackagingSplit[];
+  /** Piezas que el plan traía antes de la excepción; la diferencia con `pieces` queda pendiente. */
+  plannedPieces?: number;
 }

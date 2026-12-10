@@ -264,3 +264,124 @@ describe('GM Code List & Daily Plan Exporter', () => {
     ]);
   });
 });
+
+describe('Excepción de empaque en el Plan del Día', () => {
+  const gmCodes = [
+    {
+      easCode: '1001171950',
+      partCode: '26456296',
+      lizhongCode: '10071-1775',
+      destinationKey: 'GM SAN LUIS P',
+      realDestination: 'SAN LUIS POTOSI',
+      piecesPerTrailer: 1400,
+    },
+  ];
+  const orders = [
+    { partCode: '26456296', destinationName: 'SAN LUIS POTOSI', destinationId: 'slp', pieces: 2800 },
+  ];
+  const counters = { GMS: 12, GMP: 34, GMM: 1, GMU: 35 };
+
+  it('el camión con excepción manda 1,260 piezas y sigue siendo camión dedicado con su consecutivo', () => {
+    const base = buildGmDailyPlanRows({ orders, gmCodes, deliveryDate: '2026-12-09', counters });
+    const withEx = buildGmDailyPlanRows({
+      orders,
+      gmCodes,
+      deliveryDate: '2026-12-09',
+      counters,
+      exceptions: [
+        {
+          date: '2026-12-09',
+          partCode: '26456296',
+          gmDestination: 'GM SAN LUIS P',
+          truckIndex: 1,
+          splits: [{ pallets: 42, piecesPerPallet: 30 }],
+        },
+      ],
+    });
+    expect(withEx.rows).toHaveLength(2);
+    expect(withEx.rows[0]).toEqual(base.rows[0]);
+    expect(withEx.rows[1]).toMatchObject({
+      pieces: 1260,
+      plannedPieces: 1400,
+      packaging: [{ pallets: 42, piecesPerPallet: 30 }],
+      trailerQty: 1,
+      invoiceNo: base.rows[1]!.invoiceNo,
+    });
+    expect(withEx.nextCounters).toEqual(base.nextCounters);
+  });
+
+  it('sin excepciones el resultado es idéntico al de antes', () => {
+    const a = buildGmDailyPlanRows({ orders, gmCodes, deliveryDate: '2026-12-09', counters });
+    const b = buildGmDailyPlanRows({ orders, gmCodes, deliveryDate: '2026-12-09', counters, exceptions: [] });
+    expect(b.rows).toEqual(a.rows);
+  });
+
+  it('una excepción de otra fecha no se aplica', () => {
+    const { rows } = buildGmDailyPlanRows({
+      orders,
+      gmCodes,
+      deliveryDate: '2026-12-09',
+      counters,
+      exceptions: [
+        {
+          date: '2026-12-10',
+          partCode: '26456296',
+          gmDestination: 'GM SAN LUIS P',
+          truckIndex: 1,
+          splits: [{ pallets: 42, piecesPerPallet: 30 }],
+        },
+      ],
+    });
+    expect(rows.map((r) => r.pieces)).toEqual([1400, 1400]);
+  });
+});
+
+describe('Excepción de empaque en el Excel del Plan del Día', () => {
+  it('la nota queda en Remark y los renglones normales no llevan nota', async () => {
+    const ExcelJS = (await import('exceljs')).default;
+    const mkRow = (sn: number, extra: object) => ({
+      sn, customer: 'GMM' as const, easCustomerCode: 'PT000118' as const, easCode: '1001171950', partCode: '26456296',
+      lizhongCode: '10071-1775', pieces: 1400, deliveryDate: '09/12/2026', trailerQty: 1 as const,
+      gmDestination: 'GM SAN LUIS P', invoiceNo: `GMS26120${sn}`, truckGroupKey: `SAN_LUIS_POTOSI#${sn - 1}`, ...extra,
+    });
+    const { writeGmDailyPlanRowsToBlob } = await import('@infrastructure/index');
+    const blob = await writeGmDailyPlanRowsToBlob([
+      mkRow(1, {}),
+      mkRow(2, { pieces: 1260, plannedPieces: 1400, packaging: [{ pallets: 42, piecesPerPallet: 30 }] }),
+    ]);
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await blob.arrayBuffer());
+    const ws = wb.worksheets[0]!;
+    const remarks: string[] = [];
+    ws.eachRow((r) => remarks.push(String(r.getCell(25).value ?? '')));
+    expect(remarks.some((t) => t.includes('Excepción de empaque: 42×30 (plan 1400, faltan 140)'))).toBe(true);
+    expect(remarks.filter((t) => t.includes('Excepción')).length).toBe(1);
+  });
+});
+
+describe('Excepción de empaque: lo no enviado pasa a pendiente', () => {
+  it('si salieron 1,260 de 1,400, mañana quedan 140 por enviar', async () => {
+    const { computeUpcomingDayOrders, rowsToOrders } = await import('@infrastructure/index');
+    const { rows } = buildGmDailyPlanRows({
+      orders: [{ partCode: '26456296', destinationName: 'SAN LUIS POTOSI', destinationId: 'slp', pieces: 1400 }],
+      gmCodes: [
+        { easCode: '1', partCode: '26456296', lizhongCode: 'L', destinationKey: 'GM SAN LUIS P', realDestination: 'SAN LUIS POTOSI', piecesPerTrailer: 1400 },
+      ],
+      deliveryDate: '2026-12-09',
+      counters: { GMS: 1, GMP: 1, GMM: 1, GMU: 1 },
+      exceptions: [
+        { date: '2026-12-09', partCode: '26456296', gmDestination: 'GM SAN LUIS P', truckIndex: 0, splits: [{ pallets: 42, piecesPerPallet: 30 }] },
+      ],
+    });
+    const sent = rowsToOrders(rows);
+    expect(sent[0]!.pieces).toBe(1260);
+    const next = computeUpcomingDayOrders({
+      originalToday: [{ partCode: '26456296', destinationName: 'GM SAN LUIS P', destinationId: 'slp', pieces: 1400 }],
+      sentToday: sent,
+      upcomingDays: [{ date: '20261210', orders: [] }],
+      sentByDate: {},
+      targetDate: '20261210',
+    });
+    expect(next.map((o) => o.pieces)).toEqual([140]);
+  });
+});

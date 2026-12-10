@@ -284,10 +284,14 @@ export function makeTagValues(doc: PackingListDoc, generatedAt: Date, opts: TagF
    * donde la regla no lo define (Burton, Fort Wayne, Orion) se usa el de la hoja Etiquetas.
    */
   const stdOf = (l: PackingListLine): number | null =>
+    // Excepción de empaque con un solo renglón: ese es el Package STD del camión
+    (l.packaging?.length === 1 ? l.packaging[0]!.piecesPerPallet : null) ??
     rulePiecesPerPallet(l.partCode, destOf(l)) ??
     specFor(l)?.packageStd ??
     (l.piecesPerPallet !== null ? round2(l.piecesPerPallet) : null);
   const palletsOf = (l: PackingListLine): number | null => {
+    // Excepción de empaque: las tarimas reales mandan sobre el estándar
+    if (l.packaging?.length) return l.pallets;
     const std = opts.labelSpecs?.length ? stdOf(l) : null;
     return std ? Math.ceil(l.pieces / std) : l.pallets;
   };
