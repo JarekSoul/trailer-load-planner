@@ -197,10 +197,13 @@ export function buildGmDailySummary(input: DailySummaryInput): DailySummary {
     const realPallets = packaging ? splitsPallets(packaging) : null;
     const pallets = realPallets ?? (ppp ? Math.ceil(r.pieces / ppp) : null);
     const netKg = ppp && netPerPallet !== null ? round2(netPerPallet * (r.pieces / ppp)) : null;
+    // Envío exacto: el peso bruto va proporcional a las piezas (un pallet de 3 pesa 3/20 del pallet completo).
     const grossKg =
-      netKg !== null && pallets !== null && grossPerPallet !== null && netPerPallet !== null
-        ? round2(netKg + (grossPerPallet - netPerPallet) * pallets)
-        : null;
+      autoPackaging.length && ppp && grossPerPallet !== null
+        ? round2(grossPerPallet * (r.pieces / ppp))
+        : netKg !== null && pallets !== null && grossPerPallet !== null && netPerPallet !== null
+          ? round2(netKg + (grossPerPallet - netPerPallet) * pallets)
+          : null;
     const line: SummaryLine = {
       partCode: r.partCode,
       easCode: r.easCode || entry?.easCode || '',

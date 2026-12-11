@@ -318,6 +318,8 @@ export function makeTagValues(doc: PackingListDoc, generatedAt: Date, opts: TagF
     const gross = l.grossKgPerPallet;
     if (std && net !== null && net !== undefined && gross !== null && gross !== undefined) {
       if (s.piecesPerPallet === std) return specFor(l)?.grossKgPerPallet ?? gross;
+      // Pallet parcial: bruto proporcional a sus piezas. Excepción de empaque con más piezas que el estándar: neto + tara.
+      if (s.piecesPerPallet < std) return round2((gross / std) * s.piecesPerPallet);
       return round2((net / std) * s.piecesPerPallet + (gross - net));
     }
     return grossPerPalletOf(l);

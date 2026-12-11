@@ -32,7 +32,7 @@ describe('envío exacto: pallets completos + pallet con el sobrante', () => {
     expect(l.packaging).toEqual([{ pallets: 7, piecesPerPallet: 20 }, { pallets: 1, piecesPerPallet: 3 }]);
     expect(l.pallets).toBe(8);
     expect(l.netKg).toBe(2574); // 143 × 18 kg
-    expect(l.grossKg).toBe(2574 + 5 * 8);
+    expect(l.grossKg).toBe(2609.75); // bruto proporcional: 143 × 365 / 20
   });
 
   it('si las piezas son múltiplo del pallet no se inventa un pallet parcial', () => {
@@ -74,13 +74,13 @@ describe('etiquetas CSV con envío exacto', () => {
     '',
   ].join('\r\n');
 
-  it('una fila por tipo de pallet: 7 de 20 con su peso y 1 de 3 con el suyo', () => {
+  it('una fila por tipo de pallet: 7 de 20 con su peso y 1 de 3 con el peso proporcional', () => {
     const doc = buildPackingLists({ rows: [row({})], gmCodes: codes })[0]!;
     const out = new TextDecoder().decode(fillCsvTemplate(new TextEncoder().encode(tpl), doc).bytes);
     const data = parseCsv(out).filter((r) => r[1] === 'I');
     expect(data).toHaveLength(2);
     expect(data[0]!.slice(0, 10)).toEqual(['1', 'I', '85124940', 'Y', 'PO1', '', 'Pallet', '7', '20', '365']);
-    expect(data[1]!.slice(0, 10)).toEqual(['2', 'I', '85124940', 'Y', 'PO1', '', 'Pallet', '1', '3', '59']); // 3 × 18 + 5
+    expect(data[1]!.slice(0, 10)).toEqual(['2', 'I', '85124940', 'Y', 'PO1', '', 'Pallet', '1', '3', '54.75']); // 3 × 365 / 20
   });
 });
 
