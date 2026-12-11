@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { ConfigureFillRuleInput } from '@application/dto';
 import type { Destination, PartNumber, TrailerType } from '@domain/entities';
 import { DEFAULT_TRAILER_TYPES } from '@domain/entities';
+import { missingPartsFromCodeList, type GmCodeEntry } from '@domain/shipping/GmCodes';
 import { appendAuditLog, container, registerRehydrator } from '@presentation/gateway';
 
 interface CatalogState {
@@ -12,6 +13,8 @@ interface CatalogState {
   initialize: () => Promise<void>;
   savePartRule: (input: ConfigureFillRuleInput) => Promise<PartNumber>;
   deletePartRule: (code: string) => Promise<void>;
+  /** Agrega al catálogo las partes de la lista de códigos EAS que faltan (nunca modifica las existentes). */
+  importPartsFromCodeList: (entries: GmCodeEntry[]) => Promise<{ added: number; skipped: string[] }>;
   saveTrailerType: (trailerType: TrailerType) => Promise<TrailerType>;
   addDestination: (name: string, unloadOrder?: number) => Promise<Destination>;
   saveDestination: (destination: Destination) => Promise<Destination>;
@@ -22,6 +25,8 @@ interface CatalogState {
     trailerTypes: TrailerType[];
   }) => void;
 }
+
+const PART_COLORS = ['#7c3aed', '#0891b2', '#ea580c', '#059669', '#dc2626', '#2563eb', '#ca8a04', '#db2777'];
 
 export const useCatalogStore = create<CatalogState>((set, get) => ({
   parts: [],
@@ -60,6 +65,19 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     }
     set({ parts: next });
     appendAuditLog('PART_DELETED', `Número de parte eliminado: ${code}`);
+  },
+
+  importPartsFromCodeList: async (entries) => {
+    const { parts, skipped } = missingPartsFromCodeList(entries, get().parts.map((p) => p.code));
+    for (const [i, p] of parts.entries()) {
+      await get().savePartRule({
+        code: p.code,
+        description: p.description,
+        color: PART_COLORS[(get().parts.length + i) % PART_COLORS.length]!,
+        fillRule: { palletsPerFullTrailer: p.palletsPerFullTrailer, piecesPerFullTrailer: p.piecesPerFullTrailer, stackable: false },
+      });
+    }
+    return { added: parts.length, skipped };
   },
 
   saveTrailerType: async (trailerType) => {

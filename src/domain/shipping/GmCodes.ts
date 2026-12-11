@@ -286,3 +286,53 @@ export function unitPriceFor(
   return entries.find((e) => e.partCode.trim().toUpperCase() === normPart && e.unitPrice !== undefined)
     ?.unitPrice;
 }
+
+/** Parte de la lista de códigos que aún no está en el catálogo de Reglas de llenado. */
+export interface MissingPart {
+  code: string;
+  /** Código EAS (se usa como descripción). */
+  description: string;
+  palletsPerFullTrailer: number;
+  piecesPerFullTrailer: number;
+}
+
+/**
+ * Partes de la lista de códigos que no están en el catálogo. La regla de llenado sale de "Se llena con
+ * X pallets / X piezas" (primera fila que la traiga); si ninguna la trae, la parte se omite (`skipped`)
+ * en vez de inventar una regla.
+ */
+export function missingPartsFromCodeList(
+  entries: GmCodeEntry[],
+  existingCodes: string[],
+): { parts: MissingPart[]; skipped: string[] } {
+  const norm = (s: string) => s.trim().toUpperCase();
+  const known = new Set(existingCodes.map(norm));
+  const order: string[] = [];
+  const byCode = new Map<string, GmCodeEntry[]>();
+  for (const entry of entries) {
+    const key = norm(entry.partCode);
+    if (!key || known.has(key)) continue;
+    if (!byCode.has(key)) {
+      byCode.set(key, []);
+      order.push(key);
+    }
+    byCode.get(key)!.push(entry);
+  }
+  const parts: MissingPart[] = [];
+  const skipped: string[] = [];
+  for (const key of order) {
+    const rows = byCode.get(key)!;
+    const withRule = rows.find((r) => (r.palletsPerTrailer ?? 0) > 0 && (r.piecesPerTrailer ?? 0) > 0);
+    if (!withRule) {
+      skipped.push(rows[0]!.partCode.trim());
+      continue;
+    }
+    parts.push({
+      code: rows[0]!.partCode.trim(),
+      description: (rows.find((r) => r.easCode.trim())?.easCode ?? '').trim() || rows[0]!.partCode.trim(),
+      palletsPerFullTrailer: withRule.palletsPerTrailer!,
+      piecesPerFullTrailer: withRule.piecesPerTrailer!,
+    });
+  }
+  return { parts, skipped };
+}

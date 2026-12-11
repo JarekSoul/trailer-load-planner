@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FileSpreadsheet, Plus, Trash2 } from 'lucide-react';
 import type { PartNumber, Trailer, TrailerType } from '@domain/entities';
-import { container } from '@presentation/gateway';
+import { container, loadGmCodeList } from '@presentation/gateway';
 import { TrailerView } from '@presentation/components/trailer/TrailerView';
 import { useCatalogStore } from '@presentation/stores/useCatalogStore';
 import { NumericRuleInput, TrailerTypeRow, DestinationRow } from '@presentation/features/fillrules/RuleRows';
@@ -18,6 +18,7 @@ export function FillRulesPage({ onOpenExcelImport, onNotify }: FillRulesPageProp
     trailerTypes,
     savePartRule,
     deletePartRule,
+    importPartsFromCodeList,
     saveTrailerType,
     addDestination,
     saveDestination,
@@ -103,6 +104,21 @@ export function FillRulesPage({ onOpenExcelImport, onNotify }: FillRulesPageProp
     }
   };
 
+  const handleImportFromCodeList = async () => {
+    const entries = loadGmCodeList();
+    if (entries.length === 0) {
+      onNotify('error', 'Aún no hay lista de códigos: cárgala en Documentación.');
+      return;
+    }
+    try {
+      const { added, skipped } = await importPartsFromCodeList(entries);
+      const omitted = skipped.length > 0 ? ` ${skipped.length} sin regla de llenado en la lista (no se agregaron): ${skipped.slice(0, 5).join(', ')}${skipped.length > 5 ? '…' : ''}.` : '';
+      onNotify(added > 0 || skipped.length > 0 ? 'success' : 'info', added > 0 ? `Se agregaron ${added} números de parte de la lista de códigos.${omitted}` : `No faltaba ningún número de parte.${omitted}`);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'No se pudo importar la lista de códigos.');
+    }
+  };
+
   const handleCreatePart = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPart.code.trim()) {
@@ -172,6 +188,16 @@ export function FillRulesPage({ onOpenExcelImport, onNotify }: FillRulesPageProp
             Al editar cualquier regla se recalculan piezas por tarima y tamaño visual al instante.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void handleImportFromCodeList()}
+          title="Agrega los números de parte de la lista de códigos EAS que falten (descripción = código EAS). No cambia los que ya tienes."
+          className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
+        >
+          <Plus className="h-4 w-4" />
+          Traer partes de la lista de códigos
+        </button>
         <button
           type="button"
           onClick={onOpenExcelImport}
@@ -180,6 +206,7 @@ export function FillRulesPage({ onOpenExcelImport, onNotify }: FillRulesPageProp
           <FileSpreadsheet className="h-4 w-4" />
           Importar / Plantilla Excel
         </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -246,8 +273,18 @@ export function FillRulesPage({ onOpenExcelImport, onNotify }: FillRulesPageProp
                           }
                         />
                       </td>
-                      <td className="px-3 py-2 font-semibold tabular-nums text-slate-700">
-                        {Math.round(computed.piecesPerPallet * 10) / 10}
+                      <td className="px-3 py-2">
+                        <NumericRuleInput
+                          ariaLabel={`Piezas por tarima ${part.code}`}
+                          value={Math.round(computed.piecesPerPallet * 10) / 10}
+                          className="w-20 rounded border border-slate-200 px-2 py-1 text-xs font-semibold focus:border-blue-500 focus:outline-none"
+                          onValidChange={(val) =>
+                            // Las tarimas por trailer se quedan; las piezas del trailer = pzs/tarima × tarimas.
+                            void handleUpdatePart(part, {
+                              piecesPerFullTrailer: Math.max(1, Math.round(val * part.fillRule.palletsPerFullTrailer)),
+                            })
+                          }
+                        />
                       </td>
                       <td className="px-3 py-2 tabular-nums text-slate-600">
                         {Math.round(computed.visualLengthIn * 10) / 10}"

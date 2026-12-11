@@ -36,7 +36,7 @@ describe('Presentation UI — pantallas principales', () => {
 
     // 13,000 / 20 = 650 piezas por tarima
     await waitFor(() => {
-      expect(screen.getByText('650')).toBeInTheDocument();
+      expect(screen.getByLabelText('Piezas por tarima NP-4471')).toHaveValue(650);
     });
   });
 
