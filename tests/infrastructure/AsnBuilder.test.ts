@@ -191,4 +191,22 @@ describe('Excepción de empaque en el ASN', () => {
     expect(r.rows[0]![iQty]).toBe('1260');
     expect(r.rows[0]![iCum]).toBe(String(284829 + 1260));
   });
+
+  it('envío exacto: una línea por tipo de tarima (7×20 y 1×3) con su peso y el acumulado corrido', () => {
+    const r = buildAsn({
+      ...base(),
+      doc: slpDoc(slpLine({
+        pieces: 143, pallets: 8, piecesPerPallet: 20, netKg: 2574, grossKg: 2609.75,
+        packaging: [{ pallets: 7, piecesPerPallet: 20 }, { pallets: 1, piecesPerPallet: 3 }],
+        stdPiecesPerPallet: 20, netKgPerPallet: 360, grossKgPerPallet: 365,
+      })),
+      labelSpecs: [slpSpec],
+    });
+    expect(r.rows).toHaveLength(2);
+    expect(r.rows.map((x) => [x[iPallets], x[iQty], x[iCum]])).toEqual([
+      ['7', '140', String(284829 + 140)],
+      ['1', '3', String(284829 + 143)],
+    ]);
+    expect(r.rows.map((x) => x[5])).toEqual(['2555-KG', '54.75-KG']);
+  });
 });

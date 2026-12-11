@@ -12,7 +12,7 @@
  */
 
 import type { PackingListDoc } from './PackingList';
-import { makeTagValues } from './DocTags';
+import { expandPackagingLines, makeTagValues } from './DocTags';
 import type { TrailerInfo } from './TrailerInfo';
 import { findAsnDestination, missingAsnConfig, type AsnDestConfig } from './AsnDestinations';
 import { find830, type Delfor830Entry } from './Delfor830';
@@ -154,7 +154,9 @@ export function asnStamp(planDate: string, shipTime?: string): string {
 }
 
 export function buildAsn(input: BuildAsnInput): AsnResult {
-  const { doc, planDate, shipTime, destinations, entries830, labelSpecs, trailerInfo, log } = input;
+  const { doc: rawDoc, planDate, shipTime, destinations, entries830, labelSpecs, trailerInfo, log } = input;
+  // Envío exacto: una línea por tipo de tarima (igual que PL/CI/BOL/Etiquetas)
+  const doc = expandPackagingLines(rawDoc, { labelSpecs });
   const missing = new Set<string>();
   const stamp = asnStamp(planDate, shipTime);
   if (!shipTime) missing.add('hora del embarque (salió 0000)');
