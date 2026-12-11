@@ -85,7 +85,7 @@ export function fillCsvTemplate(
   const trailing = /\r?\n$/.test(text);
   const rows = parseCsv(text);
   const unknown = new Set<string>();
-  const { docValue, lineValue, specFor, palletsOf, stdOf, grossPerPalletOf, noteMissing, missingList } = makeTagValues(doc, generatedAt, opts);
+  const { docValue, lineValue, specFor, palletsOf, stdOf, grossPerPalletOf, grossPerPackageOf, noteMissing, missingList } = makeTagValues(doc, generatedAt, opts);
 
   const tagsIn = (s: string) =>
     Array.from(s.matchAll(TAG_RE)).map((m) => ({ raw: m[0], inner: m[1] ?? '', field: resolveTag(m[1] ?? '') }));
@@ -128,7 +128,13 @@ export function fillCsvTemplate(
       return;
     }
     const header = dataHeader;
-    doc.lines.forEach((l, i) => {
+    // Con separación de pallets (envío exacto / excepción de empaque) la parte sale en una fila por tipo de pallet.
+    const printed: Array<{ l: PackingListDoc['lines'][number]; split: { pallets: number; piecesPerPallet: number } | null }> = [];
+    for (const l of doc.lines) {
+      if (l.packaging && l.packaging.length > 0) for (const split of l.packaging) printed.push({ l, split });
+      else printed.push({ l, split: null });
+    }
+    printed.forEach(({ l, split }, i) => {
       const spec = specFor(l);
       const specByHeader = new Map<string, string | number>();
       if (spec) for (const [h, v] of Object.entries(spec.values)) specByHeader.set(normalizeLabelHeader(h), v);
@@ -140,9 +146,9 @@ export function fillCsvTemplate(
             if (v === null || !Number.isFinite(v)) noteMissing(label, l);
             return fmt(v);
           };
-          if (h === 'PACKAGE STD') return computed('Package STD', stdOf(l));
-          if (h === 'NUMBER OF PACKAGE') return computed('tarimas', palletsOf(l));
-          if (h === 'GROSS WEIGHT') return computed('peso bruto por tarima', grossPerPalletOf(l));
+          if (h === 'PACKAGE STD') return computed('Package STD', split ? split.piecesPerPallet : stdOf(l));
+          if (h === 'NUMBER OF PACKAGE') return computed('tarimas', split ? split.pallets : palletsOf(l));
+          if (h === 'GROSS WEIGHT') return computed('peso bruto por tarima', split ? grossPerPackageOf(l, split) : grossPerPalletOf(l));
           // La parte siempre es la del plan; lo demás puede venir de la hoja Etiquetas
           if (h && h !== 'PART NUMBER' && specByHeader.has(h)) return fmt(specByHeader.get(h) ?? null);
           const colTag = columnTagOf(c, ci);

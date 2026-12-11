@@ -61,3 +61,17 @@ export function findPackagingException(
       e.truckIndex === truckIndex,
   );
 }
+
+/**
+ * Separación de un envío exacto: pallets completos y un pallet con el sobrante.
+ * 143 con 20 por pallet → 7×20 + 1×3. Si es múltiplo exacto devuelve solo los completos.
+ */
+export function exactSplits(pieces: number, piecesPerPallet: number): PackagingSplit[] {
+  if (!(pieces > 0) || !(piecesPerPallet > 0) || !Number.isInteger(pieces) || !Number.isInteger(piecesPerPallet)) return [];
+  const full = Math.floor(pieces / piecesPerPallet);
+  const rest = pieces - full * piecesPerPallet;
+  return [
+    ...(full > 0 ? [{ pallets: full, piecesPerPallet }] : []),
+    ...(rest > 0 ? [{ pallets: 1, piecesPerPallet: rest }] : []),
+  ];
+}

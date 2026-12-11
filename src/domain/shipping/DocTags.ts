@@ -308,6 +308,20 @@ export function makeTagValues(doc: PackingListDoc, generatedAt: Date, opts: TagF
     if (l.grossKg !== null && p) return Math.round(l.grossKg / p);
     return spec?.grossKgPerPallet ?? null;
   };
+  /**
+   * Peso bruto de UNA tarima de un tipo (envío exacto / excepción): la completa pesa lo de la hoja o la lista;
+   * una parcial = neto proporcional a sus piezas + la tara de la tarima.
+   */
+  const grossPerPackageOf = (l: PackingListLine, s: { piecesPerPallet: number }): number | null => {
+    const std = l.stdPiecesPerPallet;
+    const net = l.netKgPerPallet;
+    const gross = l.grossKgPerPallet;
+    if (std && net !== null && net !== undefined && gross !== null && gross !== undefined) {
+      if (s.piecesPerPallet === std) return specFor(l)?.grossKgPerPallet ?? gross;
+      return round2((net / std) * s.piecesPerPallet + (gross - net));
+    }
+    return grossPerPalletOf(l);
+  };
   const totals: Record<'totalPieces' | 'totalPallets' | 'totalNetKg' | 'totalGrossKg' | 'totalAmount', number | null> = {
     totalPieces: doc.lines.reduce((s, l) => s + l.pieces, 0),
     totalPallets: sumOrNull(doc.lines, palletsOf),
@@ -389,6 +403,7 @@ export function makeTagValues(doc: PackingListDoc, generatedAt: Date, opts: TagF
     palletsOf,
     stdOf,
     grossPerPalletOf,
+    grossPerPackageOf,
     noteMissing,
     missingList: () => Array.from(missing),
   };

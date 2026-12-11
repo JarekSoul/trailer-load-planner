@@ -221,3 +221,21 @@ export function describeShippingRule(rule: GmShippingRule): string {
   ];
   return parts.join(' · ');
 }
+
+/**
+ * Precisión del envío por destino:
+ *  - 'exact': se manda justo lo que piden → pallets completos + un pallet con el sobrante.
+ *  - 'roundUp': solo pallets completos; nunca de menos y a lo más un pallet de más (Springhill).
+ *  - 'standard': camión completo / redondeo normal de tarimas.
+ */
+export type ShipmentPrecision = 'exact' | 'roundUp' | 'standard';
+
+const EXACT_DESTINATIONS = new Set(['GM BURTON MI', 'ORION', 'GM FORT WAYNE', 'GM FACTORY ZERO', 'GM AUBURN HILLS']);
+const ROUND_UP_DESTINATIONS = new Set(['GM SPRINGHILL']);
+
+export function shipmentPrecision(gmDestination: string): ShipmentPrecision {
+  const gm = resolveGmDestination(gmDestination).gmCode.trim().toUpperCase();
+  if (EXACT_DESTINATIONS.has(gm)) return 'exact';
+  if (ROUND_UP_DESTINATIONS.has(gm)) return 'roundUp';
+  return 'standard';
+}

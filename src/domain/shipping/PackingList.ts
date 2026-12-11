@@ -28,6 +28,10 @@ export interface PackingListLine {
   amount: number | null;
   /** Excepción de empaque: tarimas y piezas reales de este renglón (manda sobre el estándar). */
   packaging?: PackagingSplit[];
+  /** Piezas por tarima estándar y pesos por tarima (para el peso bruto de cada tipo de pallet). */
+  stdPiecesPerPallet?: number;
+  netKgPerPallet?: number | null;
+  grossKgPerPallet?: number | null;
 }
 
 export interface PackingListDoc {
@@ -87,6 +91,10 @@ export function buildPackingLists(input: BuildPackingListsInput): PackingListDoc
         (x) => x.partCode.trim().toUpperCase() === l.partCode.trim().toUpperCase(),
       );
       if (existing) {
+        // lo que no traía separación son tarimas completas con las piezas repartidas parejo
+        const asSplits = (x: { packaging?: PackagingSplit[]; pieces: number; pallets: number | null }): PackagingSplit[] =>
+          x.packaging ?? (x.pallets ? [{ pallets: x.pallets, piecesPerPallet: round2(x.pieces / x.pallets) }] : []);
+        const mergedSplits = l.packaging || existing.packaging ? [...asSplits(existing), ...asSplits(l)] : undefined;
         existing.pieces += l.pieces;
         existing.pallets = existing.pallets !== null && l.pallets !== null ? existing.pallets + l.pallets : null;
         existing.netKg = existing.netKg !== null && l.netKg !== null ? round2(existing.netKg + l.netKg) : null;
@@ -94,7 +102,7 @@ export function buildPackingLists(input: BuildPackingListsInput): PackingListDoc
           existing.grossKg !== null && l.grossKg !== null ? round2(existing.grossKg + l.grossKg) : null;
         existing.amount =
           existing.amount !== null && l.amount !== null ? round2(existing.amount + l.amount) : null;
-        if (l.packaging) existing.packaging = [...(existing.packaging ?? []), ...l.packaging];
+        if (mergedSplits) existing.packaging = mergedSplits;
       } else {
         doc.lines.push({
           gmDestination: dest.gmDestination,
@@ -109,6 +117,9 @@ export function buildPackingLists(input: BuildPackingListsInput): PackingListDoc
           unitPrice: l.unitPrice,
           amount: l.amount,
           ...(l.packaging ? { packaging: l.packaging } : {}),
+          ...(l.stdPiecesPerPallet ? { stdPiecesPerPallet: l.stdPiecesPerPallet } : {}),
+          netKgPerPallet: l.netKgPerPallet,
+          grossKgPerPallet: l.grossKgPerPallet,
         });
       }
     }

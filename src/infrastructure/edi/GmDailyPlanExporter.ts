@@ -22,7 +22,7 @@ import type ExcelJS from 'exceljs';
 /** exceljs pesa ~1 MB: se carga solo cuando de verdad se genera un Excel (no al abrir la app). */
 const loadExcelJs = async () => (await import('exceljs')).default;
 import type { EdiOrder } from './EdiCsvAdapter';
-import { ruleTruckCapacity } from './GmShippingRules';
+import { rulePiecesPerPallet, ruleTruckCapacity, shipmentPrecision } from './GmShippingRules';
 import {
   findGmCodeEntry,
   gmDestinationOrder,
@@ -214,6 +214,12 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
       const truckIndex = truckCount.get(truckKey) ?? 0;
       truckCount.set(truckKey, truckIndex + 1);
       const ex = findPackagingException(exceptions, deliveryDate, order.partCode, dest.gmCode, truckIndex);
+      // Springhill: solo pallets completos; nunca de menos y a lo más un pallet de más (70 con 18 → 72).
+      const palletStd = rulePiecesPerPallet(order.partCode, order.destinationName);
+      const roundedUp =
+        !ex && palletStd && shipmentPrecision(dest.gmCode) === 'roundUp' && chunkPieces % palletStd !== 0
+          ? Math.ceil(chunkPieces / palletStd) * palletStd
+          : null;
       rows.push({
         sn: rows.length + 1,
         customer: dest.customerName,
@@ -221,13 +227,14 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
         easCode: codeEntry?.easCode ?? '',
         partCode: order.partCode,
         lizhongCode: codeEntry?.lizhongCode ?? '',
-        pieces: ex ? splitsPieces(ex.splits) : chunkPieces,
+        pieces: ex ? splitsPieces(ex.splits) : (roundedUp ?? chunkPieces),
         deliveryDate: formatDeliveryDateDmy(deliveryDate),
         trailerQty,
         gmDestination: dest.gmCode,
         invoiceNo,
         truckGroupKey: `${dest.truckGroupKey}#${chunkIdx}`,
         ...(ex ? { packaging: ex.splits, plannedPieces: chunkPieces } : {}),
+        ...(roundedUp && palletStd ? { packaging: [{ pallets: roundedUp / palletStd, piecesPerPallet: palletStd }], plannedPieces: chunkPieces, roundedUp: true } : {}),
       });
     });
   }
@@ -237,6 +244,7 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
 
 /** Nota de Remark: "Excepción de empaque: 42×30 (plan 1400, faltan 140)" */
 function packagingRemark(r: GmDailyPlanRow): string {
+  if (r.roundedUp) return `Pallets completos: pedido ${r.plannedPieces}, se envían ${r.pieces} (${r.pieces - (r.plannedPieces ?? r.pieces)} de más)`;
   const planned = r.plannedPieces ?? r.pieces;
   const gap = planned - r.pieces;
   const tail = gap > 0 ? `plan ${planned}, faltan ${gap}` : gap < 0 ? `plan ${planned}, de más ${-gap}` : `plan ${planned}`;

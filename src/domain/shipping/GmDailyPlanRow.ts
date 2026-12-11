@@ -18,4 +18,6 @@ export interface GmDailyPlanRow {
   packaging?: PackagingSplit[];
   /** Piezas que el plan traía antes de la excepción; la diferencia con `pieces` queda pendiente. */
   plannedPieces?: number;
+  /** Springhill: se redondeó a pallets completos (nunca de menos, a lo más un pallet de más). */
+  roundedUp?: boolean;
 }

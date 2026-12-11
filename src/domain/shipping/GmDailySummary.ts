@@ -19,8 +19,8 @@
 
 import type { GmDailyPlanRow } from './GmDailyPlanRow';
 import { findGmCodeEntry, resolveGmDestination, unitPriceFor, type GmCodeEntry } from './GmCodes';
-import { rulePiecesPerPallet } from './GmShippingRules';
-import { splitsPallets, type PackagingSplit } from './PackagingException';
+import { rulePiecesPerPallet, shipmentPrecision } from './GmShippingRules';
+import { exactSplits, splitsPallets, type PackagingSplit } from './PackagingException';
 
 export interface SummaryLine {
   partCode: string;
@@ -38,8 +38,10 @@ export interface SummaryLine {
   grossKg: number | null;
   invoiceNo: string;
   trailerQty: number;
-  /** Excepción de empaque del renglón (tarimas reales) */
+  /** Excepción de empaque del renglón (tarimas reales) o separación de envío exacto */
   packaging?: PackagingSplit[];
+  /** Piezas por tarima estándar (aunque el empaque real sea otro) */
+  stdPiecesPerPallet?: number;
 }
 
 export interface SummaryTotals {
@@ -189,7 +191,10 @@ export function buildGmDailySummary(input: DailySummaryInput): DailySummary {
     const netPerPallet = pickWithFallback(entry, samePart, (e) => e.netKgPerPallet) ?? null;
     const grossPerPallet = pickWithFallback(entry, samePart, (e) => e.grossKgPerPallet) ?? null;
     // Excepción de empaque: las tarimas son las reales; los kilos netos siguen a las piezas (con el estándar).
-    const realPallets = r.packaging?.length ? splitsPallets(r.packaging) : null;
+    // Envío exacto (Burton, Orion, Fort Wayne, Factory Zero, Auburn Hills): pallets completos + un pallet con el sobrante.
+    const autoPackaging = !r.packaging?.length && ppp && shipmentPrecision(r.gmDestination) === 'exact' && Number.isInteger(ppp) && r.pieces % ppp !== 0 ? exactSplits(r.pieces, ppp) : [];
+    const packaging = r.packaging?.length ? r.packaging : autoPackaging.length ? autoPackaging : undefined;
+    const realPallets = packaging ? splitsPallets(packaging) : null;
     const pallets = realPallets ?? (ppp ? Math.ceil(r.pieces / ppp) : null);
     const netKg = ppp && netPerPallet !== null ? round2(netPerPallet * (r.pieces / ppp)) : null;
     const grossKg =
@@ -202,7 +207,7 @@ export function buildGmDailySummary(input: DailySummaryInput): DailySummary {
       lizhongCode: r.lizhongCode || entry?.lizhongCode || '',
       description: entry?.description ?? '',
       pieces: r.pieces,
-      piecesPerPallet: realPallets !== null ? (r.packaging!.length === 1 ? r.packaging![0]!.piecesPerPallet : round2(r.pieces / realPallets)) : ppp,
+      piecesPerPallet: realPallets !== null && !autoPackaging.length ? (packaging!.length === 1 ? packaging![0]!.piecesPerPallet : round2(r.pieces / realPallets)) : ppp,
       pallets,
       unitPrice,
       netKgPerPallet: netPerPallet,
@@ -212,7 +217,8 @@ export function buildGmDailySummary(input: DailySummaryInput): DailySummary {
       grossKg,
       invoiceNo: r.invoiceNo,
       trailerQty: typeof r.trailerQty === 'number' ? r.trailerQty : 0,
-      ...(r.packaging?.length ? { packaging: r.packaging } : {}),
+      ...(packaging ? { packaging } : {}),
+      ...(ppp ? { stdPiecesPerPallet: ppp } : {}),
     };
 
     if (
