@@ -94,7 +94,9 @@ export function buildPackingLists(input: BuildPackingListsInput): PackingListDoc
         // lo que no traía separación son tarimas completas con las piezas repartidas parejo
         const asSplits = (x: { packaging?: PackagingSplit[]; pieces: number; pallets: number | null }): PackagingSplit[] =>
           x.packaging ?? (x.pallets ? [{ pallets: x.pallets, piecesPerPallet: round2(x.pieces / x.pallets) }] : []);
-        const mergedSplits = l.packaging || existing.packaging ? [...asSplits(existing), ...asSplits(l)] : undefined;
+        const joined = l.packaging || existing.packaging ? [...asSplits(existing), ...asSplits(l)] : undefined;
+        // un solo renglón por tipo de pallet (9×20 y no 7×20 + 2×20)
+        const mergedSplits = joined && Array.from(joined.reduce((m, s) => m.set(s.piecesPerPallet, (m.get(s.piecesPerPallet) ?? 0) + s.pallets), new Map<number, number>()), ([piecesPerPallet, pallets]) => ({ pallets, piecesPerPallet }));
         existing.pieces += l.pieces;
         existing.pallets = existing.pallets !== null && l.pallets !== null ? existing.pallets + l.pallets : null;
         existing.netKg = existing.netKg !== null && l.netKg !== null ? round2(existing.netKg + l.netKg) : null;

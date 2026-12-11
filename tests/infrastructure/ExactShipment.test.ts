@@ -103,3 +103,11 @@ describe('Springhill: nunca de menos, a lo más un pallet de más', () => {
     expect(r.packaging).toBeUndefined();
   });
 });
+
+describe('unir renglones de la misma parte', () => {
+  it('143 (7×20 + 1×3) y 40 sin separación quedan 9×20 y 1×3', () => {
+    const doc = buildPackingLists({ rows: [row({}), row({ pieces: 40, invoiceNo: 'GMU261214' })], gmCodes: codes })[0]!;
+    expect(doc.lines[0]!.pieces).toBe(183);
+    expect(doc.lines[0]!.packaging).toEqual([{ pallets: 9, piecesPerPallet: 20 }, { pallets: 1, piecesPerPallet: 3 }]);
+  });
+});

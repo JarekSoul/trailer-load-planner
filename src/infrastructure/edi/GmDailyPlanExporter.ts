@@ -217,7 +217,7 @@ export function buildGmDailyPlanRows(input: GmDailyPlanInput): {
       // Springhill: solo pallets completos; nunca de menos y a lo más un pallet de más (70 con 18 → 72).
       const palletStd = rulePiecesPerPallet(order.partCode, order.destinationName);
       const roundedUp =
-        !ex && palletStd && shipmentPrecision(dest.gmCode) === 'roundUp' && chunkPieces % palletStd !== 0
+        !ex && palletStd && Number.isInteger(palletStd) && shipmentPrecision(dest.gmCode) === 'roundUp' && chunkPieces % palletStd !== 0
           ? Math.ceil(chunkPieces / palletStd) * palletStd
           : null;
       rows.push({
