@@ -20,6 +20,7 @@ import { fillSheetTemplate, readTemplateCells } from './XlsxTemplateEngine';
 import {
   resolveTag,
   makeTagValues,
+  expandPackagingLines,
   LINE_TOTAL,
   type CellInput,
   type TagField,
@@ -48,10 +49,11 @@ export async function templateHasTags(template: ArrayBuffer | Uint8Array): Promi
 
 export async function fillTaggedTemplate(
   template: ArrayBuffer | Uint8Array,
-  doc: PackingListDoc,
+  rawDoc: PackingListDoc,
   generatedAt: Date = new Date(),
   opts: TagFillOptions = {},
 ): Promise<TaggedFillResult> {
+  const doc = expandPackagingLines(rawDoc, opts); // una fila por tipo de tarima (envío exacto)
   const cells = await readTemplateCells(template);
   const unknown = new Set<string>();
 

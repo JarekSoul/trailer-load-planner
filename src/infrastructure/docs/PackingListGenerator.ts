@@ -57,6 +57,7 @@ export const PL_MAP = {
 
 export * from '@domain/shipping/PackingList';
 import { plDescription, shownPiecesPerPallet, type PackingListDoc } from '@domain/shipping/PackingList';
+import { expandPackagingLines } from '@domain/shipping/DocTags';
 
 // ─── Llenado del template (PL sin etiquetas: mapeo fijo PL_MAP) ────────────────
 
@@ -68,9 +69,10 @@ export interface FillResult {
 
 export async function fillPackingListTemplate(
   template: ArrayBuffer | Uint8Array,
-  doc: PackingListDoc,
+  rawDoc: PackingListDoc,
   generatedAt: Date = new Date(),
 ): Promise<FillResult> {
+  const doc = expandPackagingLines(rawDoc); // una fila por tipo de tarima (envío exacto)
   const C = PL_MAP.columns;
   const res = await fillSheetTemplate(template, {
     sheetIndex: PL_MAP.sheetIndex,

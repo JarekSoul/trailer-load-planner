@@ -348,7 +348,8 @@ export function makeTagValues(doc: PackingListDoc, generatedAt: Date, opts: TagF
       case 'amountWords':
         return totals.totalAmount !== null ? amountToWordsUSD(totals.totalAmount) : null;
       case 'lineCount':
-        return doc.lines.length;
+        // número de partes (no de renglones): una parte separada en tarimas completas y parcial cuenta una vez
+        return new Set(doc.lines.map((l) => l.partCode.trim().toUpperCase())).size;
       case 'trailerNo':
       case 'plateNo':
       case 'sealNo':
@@ -409,4 +410,42 @@ export function makeTagValues(doc: PackingListDoc, generatedAt: Date, opts: TagF
     noteMissing,
     missingList: () => Array.from(missing),
   };
+}
+
+/**
+ * Separa en renglones las partes que van en tarimas de distinto tamaño (envío exacto o excepción de
+ * empaque con varios renglones): 143 pzs → "7 tarimas de 20" y "1 tarima de 3", cada una con sus
+ * piezas, pesos e importe. Así PL, CI y BOL salen igual que las etiquetas. Lo demás queda igual.
+ */
+export function expandPackagingLines(doc: PackingListDoc, opts: TagFillOptions = {}): PackingListDoc {
+  if (!doc.lines.some((l) => (l.packaging?.length ?? 0) > 1)) return doc;
+  const { grossPerPackageOf } = makeTagValues(doc, new Date(), opts);
+  const lines: PackingListLine[] = [];
+  for (const l of doc.lines) {
+    if (!l.packaging || l.packaging.length < 2) {
+      lines.push(l);
+      continue;
+    }
+    for (const s of l.packaging) {
+      const pieces = round2(s.pallets * s.piecesPerPallet);
+      const std = l.stdPiecesPerPallet;
+      const gross = grossPerPackageOf(l, s);
+      lines.push({
+        ...l,
+        pieces,
+        pallets: s.pallets,
+        piecesPerPallet: s.piecesPerPallet,
+        netKg:
+          l.netKgPerPallet != null && std
+            ? round2((l.netKgPerPallet * pieces) / std)
+            : l.netKg !== null && l.pieces > 0
+              ? round2((l.netKg * pieces) / l.pieces)
+              : null,
+        grossKg: gross !== null ? round2(gross * s.pallets) : null,
+        amount: l.unitPrice !== null ? round2(l.unitPrice * pieces) : null,
+        packaging: [s],
+      });
+    }
+  }
+  return { ...doc, lines };
 }

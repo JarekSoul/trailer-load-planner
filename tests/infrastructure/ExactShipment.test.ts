@@ -111,3 +111,38 @@ describe('unir renglones de la misma parte', () => {
     expect(doc.lines[0]!.packaging).toEqual([{ pallets: 9, piecesPerPallet: 20 }, { pallets: 1, piecesPerPallet: 3 }]);
   });
 });
+
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import ExcelJS from 'exceljs';
+import { fillPackingListTemplate } from '@infrastructure/docs/PackingListGenerator';
+import { fillTaggedTemplate } from '@infrastructure/docs/TaggedTemplateFiller';
+
+describe('PL, CI y BOL con envío exacto', () => {
+  const doc = () => buildPackingLists({ rows: [row({})], gmCodes: codes })[0]!;
+  const sheet = async (bytes: Uint8Array) => {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(bytes as unknown as ArrayBuffer);
+    return wb.worksheets[0]!;
+  };
+
+  it('el PL saca una fila de 7 pallets de 20 y otra de 1 pallet de 3, con sus pesos', async () => {
+    const tpl = readFileSync(resolve(__dirname, '../fixtures/pl_template.xlsx'));
+    const ws = await sheet((await fillPackingListTemplate(tpl, doc())).bytes);
+    expect([ws.getCell('A20').value, ws.getCell('I20').value, ws.getCell('N20').value]).toEqual([7, 20, 2555]); // 7 × 365
+    expect([ws.getCell('A21').value, ws.getCell('I21').value, ws.getCell('N21').value]).toEqual([1, 3, 54.75]);
+  });
+
+  it('el CI/BOL con etiquetas repite la parte por tipo de pallet y los totales cuadran', async () => {
+    const { expandPackagingLines } = await import('@domain/shipping/DocTags');
+    const d = expandPackagingLines(doc());
+    expect(d.lines.map((l) => [l.pieces, l.pallets, l.piecesPerPallet])).toEqual([[140, 7, 20], [3, 1, 3]]);
+    expect(d.lines.reduce((s, l) => s + l.pieces, 0)).toBe(143);
+    expect(d.lines.map((l) => l.amount)).toEqual([280, 6]); // precio 2 × piezas
+    expect(d.lines[0]!.netKg).toBe(2520); // 7 × 360
+    expect(d.lines[1]!.netKg).toBe(54); // 3 × 18
+    const tpl = readFileSync(resolve(__dirname, '../fixtures/ci_template_silao.xlsx'));
+    const res = await fillTaggedTemplate(tpl, doc(), new Date(2026, 11, 11));
+    expect(res.bytes.length).toBeGreaterThan(0);
+  });
+});
