@@ -8,6 +8,7 @@
  *   A EAS Material Code · B Customer P/Ns · C Lizhong P/Ns
  *   D Precio Unitario · E Peso neto por pallet · F Peso bruto por pallet
  *   G Destination KEY (bloque, ej. "GM SILAO") · J DESTINO (ej. "SILAO")
+ *   Fila "Burton" en la col. A: abre el bloque de service parts (solo Burton lo usa)
  *   N Se llena con X no. pallets · O Se llena con X no. de piezas
  * Layout anterior (sin precio/pesos) sigue soportado.
  */
@@ -136,6 +137,8 @@ export function parseGmCodeListFile(fileName: string, buffer: ArrayBuffer): GmCo
   let currentRealDestination = '';
   // Filas por encima de los encabezados pueden marcar el bloque inicial ("Mexico")
   let currentCountry: 'MX' | 'US' | undefined;
+  // Bloque "Burton" (service parts): sus renglones solo aplican a Burton
+  let currentBlock: 'BURTON' | undefined;
   const sectionOf = (v: unknown): 'MX' | 'US' | undefined => {
     const t = normalizeHeaderCell(v);
     if (t === 'MEXICO') return 'MX';
@@ -148,7 +151,13 @@ export function parseGmCodeListFile(fileName: string, buffer: ArrayBuffer): GmCo
 
   for (let r = headerIdx + 1; r < aoa.length; r++) {
     const row = aoa[r] as Array<string | number | undefined>;
-    currentCountry = sectionOf(row[0]) ?? currentCountry;
+    const section = sectionOf(row[0]);
+    if (section) {
+      currentCountry = section;
+      currentBlock = undefined;
+    } else if (normalizeHeaderCell(row[0]) === 'BURTON' && !String(cell(row, 'partCode') ?? '').trim()) {
+      currentBlock = 'BURTON';
+    }
     const rawDestKey = String(cell(row, 'destinationKey') ?? '').trim();
     const rawRealDest = String(cell(row, 'realDestination') ?? '').trim();
 
@@ -177,6 +186,7 @@ export function parseGmCodeListFile(fileName: string, buffer: ArrayBuffer): GmCo
       destinationKey: currentDestinationKey,
       realDestination: currentRealDestination,
       country: currentCountry,
+      ...(currentBlock ? { serviceParts: currentBlock } : {}),
       palletsPerTrailer: pallets,
       piecesPerTrailer: pieces,
       piecesPerPallet: pallets && pieces ? pieces / pallets : undefined,

@@ -181,7 +181,7 @@ export function buildGmDailySummary(input: DailySummaryInput): DailySummary {
 
     const entry = findGmCodeEntry(gmCodes, r.partCode, r.gmDestination);
     const normPart = r.partCode.trim().toUpperCase();
-    const samePart = gmCodes.filter((e) => e !== entry && (!entry?.country || e.country === entry.country) && e.partCode.trim().toUpperCase() === normPart);
+    const samePart = gmCodes.filter((e) => e !== entry && (!entry?.country || e.country === entry.country) && !!e.serviceParts === !!entry?.serviceParts && e.partCode.trim().toUpperCase() === normPart);
     // Prioridad: reglas del destino → lista de códigos → catálogo → otras entradas de la parte
     const ppp =
       rulePiecesPerPallet(r.partCode, r.gmDestination) ??

@@ -17,6 +17,8 @@ export interface GmCodeEntry {
   realDestination: string;
   /** Bloque del archivo: "Mexico" (arriba) o "Estados unidos" (abajo). Ausente en archivos sin bloques. */
   country?: 'MX' | 'US';
+  /** Renglón del bloque "Burton" (service parts): solo lo usa Burton, con sus propios precios y códigos. */
+  serviceParts?: 'BURTON';
   palletsPerTrailer?: number;
   piecesPerTrailer?: number;
   // ── Campos para el Resumen del día ──
@@ -235,14 +237,25 @@ export function gmDestinationsForRoute(truckGroupKey: string): string[] {
   return DESTINATION_RULES.filter((r) => r.mapping.truckGroupKey === truckGroupKey).map((r) => r.mapping.gmCode);
 }
 
-/** Entradas de la parte que aplican al destino: si el archivo trae bloques por país, solo las de ese país. */
+const isBurton = (destinationNameOrKey?: string): boolean =>
+  !!destinationNameOrKey && resolveGmDestination(destinationNameOrKey).gmCode === 'GM BURTON MI';
+
+/**
+ * Entradas de la parte que aplican al destino. Burton usa primero su bloque "Burton" (service parts);
+ * los demás destinos nunca ven ese bloque. Si el archivo trae bloques por país, solo las de ese país.
+ */
 function entriesForDestination(
   entries: GmCodeEntry[],
   partCode: string,
   destinationNameOrKey?: string,
 ): GmCodeEntry[] {
   const normPart = partCode.trim().toUpperCase();
-  const matches = entries.filter((e) => e.partCode.trim().toUpperCase() === normPart);
+  const all = entries.filter((e) => e.partCode.trim().toUpperCase() === normPart);
+  if (isBurton(destinationNameOrKey)) {
+    const service = all.filter((e) => e.serviceParts === 'BURTON');
+    if (service.length > 0) return service;
+  }
+  const matches = all.filter((e) => !e.serviceParts);
   if (!destinationNameOrKey || !matches.some((e) => e.country)) return matches;
   const country = resolveGmDestination(destinationNameOrKey).country;
   return matches.filter((e) => e.country === country);
@@ -279,11 +292,13 @@ export function unitPriceFor(
   destinationNameOrKey?: string,
 ): number | undefined {
   const entry = findGmCodeEntry(entries, partCode, destinationNameOrKey);
+  // Burton con lista de service parts: nunca toma prestado el precio normal.
+  if (isBurton(destinationNameOrKey) && entries.some((e) => e.serviceParts) && !entry?.serviceParts) return undefined;
   if (entry?.unitPrice !== undefined) return entry.unitPrice;
   const normPart = partCode.trim().toUpperCase();
   const sectioned = entries.some((e) => e.country);
   if (sectioned) return undefined;
-  return entries.find((e) => e.partCode.trim().toUpperCase() === normPart && e.unitPrice !== undefined)
+  return entries.find((e) => !e.serviceParts && e.partCode.trim().toUpperCase() === normPart && e.unitPrice !== undefined)
     ?.unitPrice;
 }
 
